@@ -24,13 +24,22 @@
 
 ## Как поставить
 
+Автоматически (ставит пакеты, копирует конфиг, скачивает плагины):
+
+```bash
+./scripts/setup/neovim.sh
+```
+
+Вручную:
+
 ```bash
 sudo apt install neovim fzf ripgrep
 cp -r data/home/.config/nvim ~/.config/nvim
 pip install python-lsp-server ruff
 ```
 
-Плагины `lazy.nvim` скачает сам при первом запуске `nvim`.
+Скрипт лишь копирует файлы конфигурации; сами плагины `lazy.nvim` скачивает с GitHub
+(вручную это `nvim --headless "+Lazy! sync" +qa` или `:Lazy sync` внутри Neovim).
 Для иконок нужен Nerd Font. Для `clipboard=unnamedplus` в WSL —
 `win32yank` (или `wl-clipboard` в WSLg).
 
