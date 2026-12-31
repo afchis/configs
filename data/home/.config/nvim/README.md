@@ -48,6 +48,20 @@ pip install python-lsp-server ruff
 Icons need a Nerd Font. For `clipboard=unnamedplus` in WSL, install
 `win32yank` (or `wl-clipboard` in WSLg).
 
+### Clean re-apply
+
+To apply the repository completely from scratch (after a broken environment,
+or when local files must match the repository exactly):
+
+```bash
+./scripts/reset.sh
+```
+
+It removes `~/.config/nvim`, `~/.local/share/nvim`, `~/.local/state/nvim`,
+`~/.cache/nvim`, `~/.tmux.conf` and `~/.tmux` (already installed tmux plugins
+and resurrect sessions included), then runs `scripts/setup.sh`. Restart tmux
+and Neovim afterwards.
+
 ## How it maps to the old setup
 
 | Was in Vim | Now in Neovim | Plugin |
