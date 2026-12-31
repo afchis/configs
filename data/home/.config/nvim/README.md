@@ -21,34 +21,29 @@
 
 Кроме Neovim в репозитории лежит tmux: `data/home/.tmux.conf` и TPM в
 `data/home/.tmux/plugins/tpm` — они копируются в `~/.tmux.conf` и `~/.tmux/`.
-Плагины tmux ставятся через TPM: внутри tmux `prefix + I`.
+Плагины tmux ставит TPM (скрипт ниже делает это сам; вручную — `prefix + I` в tmux).
 
 `init.lua` подключает файлы в том же порядке, что старый `.vimrc`:
 `0_general` → плагины → `1_visual` → `2_base_utils` → `3_navigation` → `4_ide`.
 
 ## Как поставить
 
-Скопировать конфиг из репозитория (скрипт ничего не устанавливает):
+На новом окружении (Ubuntu / WSL) один раз запустить:
 
 ```bash
-./scripts/setup/neovim.sh   # копирует data/home/. в ~/
+./scripts/setup.sh
 ```
 
-Или вручную:
+Скрипт проверяет базовые apt-пакеты (`tmux`, `neovim`, `fzf`, `ripgrep`, `git`),
+ставит недостающие, копирует `data/home/` в `~` (конфиги Neovim и tmux с TPM)
+и доустанавливает плагины: tmux — через TPM, Neovim — через `lazy.nvim`.
+
+Дополнительно для Python-кода (этим скрипт не занимается):
 
 ```bash
-cp -r data/home/. ~/
-```
-
-Зависимости ставятся отдельно и один раз:
-
-```bash
-sudo apt install neovim fzf ripgrep
 pip install python-lsp-server ruff
 ```
 
-Плагины `lazy.nvim` скачивает сам с GitHub при первом запуске `nvim`
-(вручную: `nvim --headless "+Lazy! sync" +qa` или `:Lazy sync` внутри Neovim).
 Для иконок нужен Nerd Font. Для `clipboard=unnamedplus` в WSL —
 `win32yank` (или `wl-clipboard` в WSLg).
 
