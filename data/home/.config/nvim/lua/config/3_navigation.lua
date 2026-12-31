@@ -7,7 +7,10 @@ local map = vim.keymap.set
 -- Was: NERDTree. Now nvim-tree.lua (netrw is disabled in plugins.lua).
 -- Dotfiles are shown by default, like NERDTreeShowHidden = 1 in old.
 require("nvim-tree").setup({
+  -- A custom on_attach replaces the plugin's one, so call it first:
+  -- it sets the default tree mappings (Enter, a, d, ...).
   on_attach = function(bufnr)
+    require("nvim-tree.api").config.mappings.default_on_attach(bufnr)
     -- nvim-tree maps <C-t> inside its buffer to "open in new tab";
     -- drop that local mapping so the global toggle below works everywhere.
     pcall(vim.keymap.del, "n", "<C-t>", { buffer = bufnr })
