@@ -8,6 +8,9 @@ local map = vim.keymap.set
 vim.lsp.config("pylsp", {
   cmd = { "pylsp" },
   filetypes = { "python" },
+  -- Without root markers pylsp starts in single-file mode,
+  -- without project files and cross-file references.
+  root_markers = { "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt", ".git" },
   settings = {
     pylsp = {
       plugins = {
@@ -23,16 +26,13 @@ vim.lsp.config("pylsp", {
 })
 vim.lsp.enable("pylsp")
 
--- Keys active once the server is attached to a buffer:
+-- Most LSP keys are built-in since Neovim 0.11: K hover, grn rename,
+-- gra code action, grr references, gri implementation, grt type definition,
+-- gO symbols, [d / ]d diagnostics, <C-w>d diagnostic float.
+-- Only "gd" is added: definition (goes through tagfunc otherwise).
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
-    local b = { buffer = args.buf }
-    map("n", "gd", vim.lsp.buf.definition, b)       -- definition
-    map("n", "gi", vim.lsp.buf.implementation, b)   -- implementation
-    map("n", "gr", vim.lsp.buf.references, b)       -- references
-    map("n", "K", vim.lsp.buf.hover, b)             -- hover
-    map("n", "<leader>rn", vim.lsp.buf.rename, b)   -- rename
-    map("n", "<leader>ca", vim.lsp.buf.code_action, b)
+    map("n", "gd", vim.lsp.buf.definition, { buffer = args.buf })
   end,
 })
 
@@ -67,6 +67,3 @@ vim.diagnostic.config({
   update_in_insert = false,
   float = { border = "rounded" },
 })
-map("n", "[d", vim.diagnostic.goto_prev)
-map("n", "]d", vim.diagnostic.goto_next)
-map("n", "gl", vim.diagnostic.open_float)

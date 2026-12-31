@@ -62,6 +62,23 @@ It removes `~/.config/nvim`, `~/.local/share/nvim`, `~/.local/state/nvim`,
 and resurrect sessions included), then runs `scripts/setup.sh`. Restart tmux
 and Neovim afterwards.
 
+## Keys
+
+| Keys | Action |
+|--|--|
+| `<C-t>` | toggle the file tree (nvim-tree) |
+| `<C-f>` | reveal the current file in the tree |
+| `\ff` / `\fg` / `\fb` / `\fc` | files / grep / buffers / commits (fzf-lua) |
+| `\<Space>` | terminal in a split (`<Esc>` leaves terminal mode) |
+| `gd` / `K` | definition / hover (LSP) |
+| `grn` / `gra` / `grr` / `gri` | rename / code action / references / implementation (LSP) |
+| `grt` / `gO` | type definition / document symbols (LSP) |
+| `[d` / `]d` / `<C-w>d` | previous / next diagnostic / diagnostic float |
+| `<Space>` | toggle fold; `jk` / `kj` in insert mode return to normal |
+
+Inside the tree the plugin's own keys work: `Enter` opens a file or expands a
+directory, `a` adds, `d` deletes, `r` renames, `?` shows help.
+
 ## How it maps to the old setup
 
 | Was in Vim | Now in Neovim | Plugin |
