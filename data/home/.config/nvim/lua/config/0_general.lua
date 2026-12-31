@@ -37,6 +37,12 @@ map("i", "kj", "<Esc>")
 -- Складывание по пробелу:
 map("n", "<space>", "za")
 
+-- Переход между окнами: Ctrl-h/j/k/l
+map("n", "<C-h>", "<C-w>h")
+map("n", "<C-j>", "<C-w>j")
+map("n", "<C-k>", "<C-w>k")
+map("n", "<C-l>", "<C-w>l")
+
 -- Номера строк:
 map("n", "<leader>nn", "<Cmd>set nu!<CR>")
 map("n", "<leader>nr", "<Cmd>set rnu!<CR>")
