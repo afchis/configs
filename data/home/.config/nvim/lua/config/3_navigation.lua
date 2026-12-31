@@ -1,28 +1,28 @@
--- Навигация по файлам и git (аналог old/3_navigation.git.vim).
+-- File and git navigation (analogue of old/3_navigation.git.vim).
 local map = vim.keymap.set
 
 -- -------------------------------------------------------------
 -- --------------------=== File tree ===------------------------
 -- -------------------------------------------------------------
--- Было: NERDTree. Теперь встроенный netrw.
-map("n", "<C-t>", "<Cmd>Lexplore<CR>")          -- открыть/закрыть дерево слева
-map("n", "<C-f>", "<Cmd>Explore<CR>")           -- открыть каталог текущего файла
+-- Was: NERDTree. Now built-in netrw.
+map("n", "<C-t>", "<Cmd>Lexplore<CR>")          -- open/close the tree on the left
+map("n", "<C-f>", "<Cmd>Explore<CR>")           -- open the current file's directory
 
 -- -------------------------------------------------------------
 -- --------------------=== Fuzzy finder ===---------------------
 -- -------------------------------------------------------------
--- Нужны fzf и ripgrep в системе. Было: fzf.vim.
+-- Needs fzf and ripgrep installed. Was: fzf.vim.
 require("fzf-lua").setup({
   fzf_opts = { ["--layout"] = "reverse" },
 })
 
-map("n", "<leader>ff", "<Cmd>FzfLua files<CR>")       -- файлы
-map("n", "<leader>fg", "<Cmd>FzfLua live_grep<CR>")   -- поиск по содержимому
-map("n", "<leader>fb", "<Cmd>FzfLua buffers<CR>")     -- буферы
-map("n", "<leader>fc", "<Cmd>FzfLua git_commits<CR>") -- коммиты
+map("n", "<leader>ff", "<Cmd>FzfLua files<CR>")       -- files
+map("n", "<leader>fg", "<Cmd>FzfLua live_grep<CR>")   -- search contents
+map("n", "<leader>fb", "<Cmd>FzfLua buffers<CR>")     -- buffers
+map("n", "<leader>fc", "<Cmd>FzfLua git_commits<CR>") -- commits
 
 -- -------------------------------------------------------------
 -- ------------------=== Tmux navigator ===---------------------
 -- -------------------------------------------------------------
--- Плагин vim-tmux-navigator сам вешает Ctrl-h/j/k/l (и Ctrl-\)
--- на переход между окнами Neovim и панелями tmux.
+-- vim-tmux-navigator sets up Ctrl-h/j/k/l (and Ctrl-\)
+-- to move between Neovim windows and tmux panes.

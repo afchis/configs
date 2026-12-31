@@ -1,17 +1,17 @@
--- IDE: LSP, дополнение и линтер (аналог old/4_ide.vim).
+-- IDE: LSP, completion and linter (analogue of old/4_ide.vim).
 local map = vim.keymap.set
 
 -- -------------------------------------------------------------
 -- ---------------------=== LSP config ===----------------------
 -- -------------------------------------------------------------
--- Было: vim-lsp. Теперь встроенный LSP, нужно: pip install python-lsp-server
+-- Was: vim-lsp. Now built-in LSP; needs: pip install python-lsp-server
 vim.lsp.config("pylsp", {
   cmd = { "pylsp" },
   filetypes = { "python" },
   settings = {
     pylsp = {
       plugins = {
-        -- Проверки отданы ruff (nvim-lint), чтобы не было дублей:
+        -- Linting is handled by ruff (nvim-lint) to avoid duplicates:
         pyflakes = { enabled = false },
         pycodestyle = { enabled = false },
         mccabe = { enabled = false },
@@ -23,15 +23,15 @@ vim.lsp.config("pylsp", {
 })
 vim.lsp.enable("pylsp")
 
--- Клавиши, когда сервер подключился к файлу:
+-- Keys active once the server is attached to a buffer:
 vim.api.nvim_create_autocmd("LspAttach", {
   callback = function(args)
     local b = { buffer = args.buf }
-    map("n", "gd", vim.lsp.buf.definition, b)       -- определение
-    map("n", "gi", vim.lsp.buf.implementation, b)   -- реализация
-    map("n", "gr", vim.lsp.buf.references, b)       -- ссылки
-    map("n", "K", vim.lsp.buf.hover, b)             -- подсказка
-    map("n", "<leader>rn", vim.lsp.buf.rename, b)   -- переименовать
+    map("n", "gd", vim.lsp.buf.definition, b)       -- definition
+    map("n", "gi", vim.lsp.buf.implementation, b)   -- implementation
+    map("n", "gr", vim.lsp.buf.references, b)       -- references
+    map("n", "K", vim.lsp.buf.hover, b)             -- hover
+    map("n", "<leader>rn", vim.lsp.buf.rename, b)   -- rename
     map("n", "<leader>ca", vim.lsp.buf.code_action, b)
   end,
 })
@@ -39,7 +39,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
 -- -------------------------------------------------------------
 -- ------------------=== Completion ===-------------------------
 -- -------------------------------------------------------------
--- Было: asyncomplete.vim. blink.cmp: <C-y> принять, <C-e> скрыть.
+-- Was: asyncomplete.vim. blink.cmp: <C-y> accept, <C-e> hide.
 require("blink.cmp").setup({
   keymap = { preset = "default" },
   completion = { documentation = { auto_show = true, auto_show_delay_ms = 200 } },
@@ -50,7 +50,7 @@ require("blink.cmp").setup({
 -- -------------------------------------------------------------
 -- --------------------=== Linter config ===--------------------
 -- -------------------------------------------------------------
--- Было: ALE. Теперь nvim-lint запускает ruff, нужно: pip install ruff
+-- Was: ALE. Now nvim-lint runs ruff; needs: pip install ruff
 local lint = require("lint")
 lint.linters_by_ft = {
   python = { "ruff" },
@@ -59,7 +59,7 @@ vim.api.nvim_create_autocmd({ "BufEnter", "BufWritePost", "InsertLeave" }, {
   callback = function() lint.try_lint() end,
 })
 
--- Как показывать диагностики (общее для линтера и LSP):
+-- How diagnostics are displayed (shared by the linter and LSP):
 vim.diagnostic.config({
   virtual_text = true,
   signs = true,

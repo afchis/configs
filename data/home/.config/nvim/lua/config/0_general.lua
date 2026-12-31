@@ -1,8 +1,8 @@
--- Общие опции и клавиши (аналог old/0_general.vim).
+-- General options and hotkeys (analogue of old/0_general.vim).
 local opt = vim.opt
 local map = vim.keymap.set
 
-vim.g.mapleader = "\\" -- как раньше: leader — обратный слэш
+vim.g.mapleader = "\\" -- as before: leader is backslash
 
 opt.number = true
 opt.mouse = "a"
@@ -18,31 +18,31 @@ opt.tabstop = 4
 opt.shiftwidth = 4
 opt.expandtab = true
 opt.smarttab = true
-opt.clipboard = "unnamedplus" -- в WSL нужен win32yank или wl-clipboard
+opt.clipboard = "unnamedplus" -- in WSL needs win32yank or wl-clipboard
 opt.foldmethod = "indent"
 opt.foldlevel = 99
 opt.updatetime = 200
 
--- Быстрее срабатывание клавиш в режиме вставки
+-- Faster key response in insert mode
 vim.api.nvim_create_autocmd("InsertEnter", { command = "setlocal timeoutlen=100" })
 vim.api.nvim_create_autocmd("InsertLeave", { command = "setlocal timeoutlen=1000" })
 
 -- -------------------------------------------------------------
 -- ----------------------=== HotKeys ===------------------------
 -- -------------------------------------------------------------
--- Выход в обычный режим:
+-- Back to normal mode:
 map("i", "jk", "<Esc>")
 map("i", "kj", "<Esc>")
 
--- Складывание по пробелу:
+-- Toggle fold with spacebar:
 map("n", "<space>", "za")
 
--- Номера строк:
+-- Line numbers:
 map("n", "<leader>nn", "<Cmd>set nu!<CR>")
 map("n", "<leader>nr", "<Cmd>set rnu!<CR>")
 map("n", "<leader>na", "<Cmd>set nu rnu<CR>")
 map("n", "<leader>nq", "<Cmd>set nonu nornu<CR>")
 
--- Курсорная строка и колонка:
+-- Cursor line and column:
 map("n", "<leader>cl", "<Cmd>set cursorline!<CR>")
 map("n", "<leader>cc", "<Cmd>set cursorcolumn!<CR>")

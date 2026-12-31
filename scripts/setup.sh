@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Первичная настройка нового окружения (Ubuntu / WSL):
-#   1) проверяет базовые apt-пакеты для работы Neovim и tmux, ставит недостающие;
-#   2) копирует конфиги и плагины из репозитория в ~;
-#   3) доустанавливает плагины tmux (TPM) и Neovim (lazy.nvim) с GitHub.
+# First-run setup of a fresh environment (Ubuntu / WSL):
+#   1) checks the base apt packages Neovim and tmux need, installs the missing ones;
+#   2) copies configs and plugins from the repository into ~;
+#   3) installs tmux plugins (TPM) and Neovim plugins (lazy.nvim) from GitHub.
+# Run from any directory:
 #   ./scripts/setup.sh
 set -euo pipefail
 
@@ -11,9 +12,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 sudo=""
 if [ "$(id -u)" -ne 0 ]; then sudo="sudo"; fi
 
-# --- 1. Базовые пакеты -------------------------------------------------
-# neovim, tmux — сами редактор и мультиплексор;
-# fzf, ripgrep — поиск; git — скачивание плагинов.
+# --- 1. Base packages ---------------------------------------------------
+# neovim, tmux — the editor and the multiplexer themselves;
+# fzf, ripgrep — search; git — downloading plugins.
 PACKAGES=(tmux neovim fzf ripgrep git)
 missing=()
 for pkg in "${PACKAGES[@]}"; do
@@ -21,19 +22,19 @@ for pkg in "${PACKAGES[@]}"; do
 done
 
 if [ "${#missing[@]}" -gt 0 ]; then
-  echo "==> Ставлю пакеты: ${missing[*]}"
+  echo "==> Installing packages: ${missing[*]}"
   $sudo apt update
   $sudo apt install -y "${missing[@]}"
 else
-  echo "==> Базовые пакеты уже на месте: ${PACKAGES[*]}"
+  echo "==> Base packages already installed: ${PACKAGES[*]}"
 fi
 
-# --- 2. Конфиги и плагины из репозитория -------------------------------
-echo "==> Копирую data/home/ в $HOME"
+# --- 2. Configs and plugins from the repository -------------------------
+echo "==> Copying data/home/ to $HOME"
 cp -r -a "$REPO_ROOT/data/home/." "$HOME/"
 
-# --- 3. Плагины tmux (TPM) ---------------------------------------------
-echo "==> Ставлю плагины tmux"
+# --- 3. tmux plugins (TPM) ----------------------------------------------
+echo "==> Installing tmux plugins"
 cleanup() { tmux kill-session -t tpm-setup 2>/dev/null || true; }
 trap cleanup EXIT
 tmux new-session -d -s tpm-setup
@@ -41,8 +42,8 @@ tmux source-file "$HOME/.tmux.conf"
 sleep 1
 "$HOME/.tmux/plugins/tpm/bin/install_plugins"
 
-# --- 4. Плагины Neovim (lazy.nvim) -------------------------------------
-echo "==> Ставлю плагины Neovim"
+# --- 4. Neovim plugins (lazy.nvim) --------------------------------------
+echo "==> Installing Neovim plugins"
 nvim --headless "+Lazy! sync" +qa
 
-echo "Готово."
+echo "Done."

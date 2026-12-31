@@ -1,20 +1,20 @@
--- Оформление (аналог old/1_visual.vim).
+-- Appearance (analogue of old/1_visual.vim).
 
 -- -------------------------------------------------------------
 -- ---------------------=== ColorSheme ===----------------------
 -- -------------------------------------------------------------
--- Пока gruvbox; Tokyo Night и остальные разбираем по очереди.
+-- gruvbox for now; Tokyo Night and others are being reviewed one by one.
 require("gruvbox").setup({ contrast = "hard" })
 vim.cmd.colorscheme("gruvbox")
 
 -- -------------------------------------------------------------
 -- -----------------------=== Lualine ===-----------------------
 -- -------------------------------------------------------------
--- Было: vim-airline. Тема lualine идёт в комплекте.
+-- Was: vim-airline. Lualine ships its own "gruvbox" theme.
 require("lualine").setup({
   options = {
     theme = "gruvbox",
     globalstatus = true,
-    icons_enabled = true, -- нужен Nerd Font в терминале
+    icons_enabled = true, -- needs a Nerd Font in the terminal
   },
 })

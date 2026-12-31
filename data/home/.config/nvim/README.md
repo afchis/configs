@@ -1,74 +1,75 @@
-# Neovim: минимальная конфигурация
+# Neovim: minimal configuration
 
-Аналог старого `~/.vimrc` из ветки `old`, переписанный под Neovim.
-Требуется Neovim 0.11+ (в Ubuntu 26.04 из apt ставится 0.11.6).
+An analogue of the old `~/.vimrc` from the `old` branch, rewritten for Neovim.
+Requires Neovim 0.11+ (Ubuntu 26.04 ships 0.11.6 via apt).
 
-## Структура (как в old)
+## Layout (same as in old)
 
 ```
 ~/.config/nvim/
-├── init.lua                  -- короткий вход: собирает всё по порядку
+├── init.lua                  -- short entry point: loads everything in order
 ├── lua/
-│   ├── plugins.lua           -- список плагинов (было: блок Plug в .vimrc)
+│   ├── plugins.lua           -- plugin list (was: the Plug block in .vimrc)
 │   └── config/
-│       ├── 0_general.lua     -- опции и горячие клавиши
-│       ├── 1_visual.lua      -- тема и статусная строка
-│       ├── 2_base_utils.lua  -- surround, терминал
-│       ├── 3_navigation.lua  -- дерево файлов, fzf
-│       └── 4_ide.lua         -- LSP, дополнение, линтер, диагностики
+│       ├── 0_general.lua     -- options and hotkeys
+│       ├── 1_visual.lua      -- colorscheme and statusline
+│       ├── 2_base_utils.lua  -- surround, terminal
+│       ├── 3_navigation.lua  -- file tree, fzf
+│       └── 4_ide.lua         -- LSP, completion, linter, diagnostics
 └── README.md
 ```
 
-Кроме Neovim в репозитории лежит tmux: `data/home/.tmux.conf` и TPM в
-`data/home/.tmux/plugins/tpm` — они копируются в `~/.tmux.conf` и `~/.tmux/`.
-Плагины tmux ставит TPM (скрипт ниже делает это сам; вручную — `prefix + I` в tmux).
+The repository also carries tmux: `data/home/.tmux.conf` and TPM in
+`data/home/.tmux/plugins/tpm`, copied to `~/.tmux.conf` and `~/.tmux/`.
+tmux plugins are installed by TPM (the setup script does it automatically;
+manually: `prefix + I` inside tmux).
 
-`init.lua` подключает файлы в том же порядке, что старый `.vimrc`:
-`0_general` → плагины → `1_visual` → `2_base_utils` → `3_navigation` → `4_ide`.
+`init.lua` loads files in the same order as the old `.vimrc`:
+`0_general` → plugins → `1_visual` → `2_base_utils` → `3_navigation` → `4_ide`.
 
-## Как поставить
+## Install
 
-На новом окружении (Ubuntu / WSL) один раз запустить:
+On a fresh environment (Ubuntu / WSL), run once:
 
 ```bash
 ./scripts/setup.sh
 ```
 
-Скрипт проверяет базовые apt-пакеты (`tmux`, `neovim`, `fzf`, `ripgrep`, `git`),
-ставит недостающие, копирует `data/home/` в `~` (конфиги Neovim и tmux с TPM)
-и доустанавливает плагины: tmux — через TPM, Neovim — через `lazy.nvim`.
+The script checks the base apt packages (`tmux`, `neovim`, `fzf`, `ripgrep`, `git`),
+installs the missing ones, copies `data/home/` to `~` (Neovim and tmux configs
+with TPM), and installs plugins: tmux via TPM, Neovim via `lazy.nvim`.
 
-Дополнительно для Python-кода (этим скрипт не занимается):
+Additionally for Python work (not handled by the script):
 
 ```bash
 pip install python-lsp-server ruff
 ```
 
-Для иконок нужен Nerd Font. Для `clipboard=unnamedplus` в WSL —
-`win32yank` (или `wl-clipboard` в WSLg).
+Icons need a Nerd Font. For `clipboard=unnamedplus` in WSL, install
+`win32yank` (or `wl-clipboard` in WSLg).
 
-## Что соответствует старому конфигу
+## How it maps to the old setup
 
-| Было в Vim | Стало в Neovim | Плагин |
+| Was in Vim | Now in Neovim | Plugin |
 |--|--|--|
-| vim-airline + темы | lualine.nvim | да |
-| vim-devicons | nvim-web-devicons | да |
-| dracula / gruvbox / ... | gruvbox.nvim (рабочий вариант, тема не закреплена) | да |
-| vim-lsp + asyncomplete + vim-lsp-settings + asyncomplete-lsp | встроенный LSP (pylsp) + blink.cmp | частично |
-| ale | nvim-lint + ruff | да |
-| vim-surround | nvim-surround | да |
-| fzf + fzf.vim | fzf-lua | да |
-| vim-commentary | встроенное `gc` / `gcc` | нет |
-| vim-floaterm | встроенный `:terminal` | нет |
-| nerdtree | встроенный netrw (`:Ex`, `:Lexplore`) | нет |
-| vim-polyglot | встроенные filetype-плагины Neovim | нет |
-| vim-tmux-navigator | vim-tmux-navigator (Ctrl-hjkl между окнами Neovim и панелями tmux) | да |
-| indentLine | не заменено | нет |
+| vim-airline + themes | lualine.nvim | yes |
+| vim-devicons | nvim-web-devicons | yes |
+| dracula / gruvbox / ... | gruvbox.nvim (working choice, theme not final) | yes |
+| vim-lsp + asyncomplete + vim-lsp-settings + asyncomplete-lsp | built-in LSP (pylsp) + blink.cmp | partly |
+| ale | nvim-lint + ruff | yes |
+| vim-surround | nvim-surround | yes |
+| fzf + fzf.vim | fzf-lua | yes |
+| vim-commentary | built-in `gc` / `gcc` | no |
+| vim-floaterm | built-in `:terminal` | no |
+| nerdtree | built-in netrw (`:Ex`, `:Lexplore`) | no |
+| vim-polyglot | built-in Neovim filetype plugins | no |
+| vim-tmux-navigator | vim-tmux-navigator (Ctrl-hjkl between Neovim windows and tmux panes) | yes |
+| indentLine | replaced with nothing | no |
 
-## Отличия
+## Differences
 
-- Автоформатирования при сохранении нет (старый ALE делал fix on save).
-  При необходимости: `:!ruff format %`.
-- LSP настроен только под Python (pylsp); другие языки — добавить по одному.
-- Tokyo Night в Vim был нерабочим (Neovim-плагин); здесь при желании
-  ставится `folke/tokyonight.nvim` как обычный плагин.
+- No format-on-save (the old ALE did fix on save).
+  If needed: `:!ruff format %`.
+- LSP is configured for Python only (pylsp); add other languages one by one.
+- Tokyo Night was broken in Vim (it is a Neovim plugin); here it can be added
+  as a regular plugin if desired.
