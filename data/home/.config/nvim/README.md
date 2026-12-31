@@ -19,6 +19,10 @@
 └── README.md
 ```
 
+Кроме Neovim в репозитории лежит tmux: `data/home/.tmux.conf` и TPM в
+`data/home/.tmux/plugins/tpm` — они копируются в `~/.tmux.conf` и `~/.tmux/`.
+Плагины tmux ставятся через TPM: внутри tmux `prefix + I`.
+
 `init.lua` подключает файлы в том же порядке, что старый `.vimrc`:
 `0_general` → плагины → `1_visual` → `2_base_utils` → `3_navigation` → `4_ide`.
 
@@ -63,7 +67,7 @@ pip install python-lsp-server ruff
 | vim-floaterm | встроенный `:terminal` | нет |
 | nerdtree | встроенный netrw (`:Ex`, `:Lexplore`) | нет |
 | vim-polyglot | встроенные filetype-плагины Neovim | нет |
-| vim-tmux-navigator | Ctrl-hjkl работает в окнах Neovim; для tmux — настройка tmux | нет |
+| vim-tmux-navigator | vim-tmux-navigator (Ctrl-hjkl между окнами Neovim и панелями tmux) | да |
 | indentLine | не заменено | нет |
 
 ## Отличия

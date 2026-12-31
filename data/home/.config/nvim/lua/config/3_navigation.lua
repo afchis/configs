@@ -20,3 +20,9 @@ map("n", "<leader>ff", "<Cmd>FzfLua files<CR>")       -- файлы
 map("n", "<leader>fg", "<Cmd>FzfLua live_grep<CR>")   -- поиск по содержимому
 map("n", "<leader>fb", "<Cmd>FzfLua buffers<CR>")     -- буферы
 map("n", "<leader>fc", "<Cmd>FzfLua git_commits<CR>") -- коммиты
+
+-- -------------------------------------------------------------
+-- ------------------=== Tmux navigator ===---------------------
+-- -------------------------------------------------------------
+-- Плагин vim-tmux-navigator сам вешает Ctrl-h/j/k/l (и Ctrl-\)
+-- на переход между окнами Neovim и панелями tmux.

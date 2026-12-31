@@ -19,6 +19,7 @@ return {
   -- ------------=== Code/project navigation ===-------------
   -- --------------------------------------------------------
   { "ibhagwan/fzf-lua", dependencies = { "nvim-tree/nvim-web-devicons" } }, -- было: fzf.vim
+  { "christoomey/vim-tmux-navigator" }, -- Ctrl-hjkl между окнами Neovim и панелями tmux
   -- nerdtree не нужен: встроенный netrw (:Lexplore)
 
   -- --------------------------------------------------------
