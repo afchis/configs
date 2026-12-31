@@ -4,9 +4,23 @@ local map = vim.keymap.set
 -- -------------------------------------------------------------
 -- --------------------=== File tree ===------------------------
 -- -------------------------------------------------------------
--- Was: NERDTree. Now built-in netrw.
-map("n", "<C-t>", "<Cmd>Lexplore<CR>")          -- open/close the tree on the left
-map("n", "<C-f>", "<Cmd>Explore<CR>")           -- open the current file's directory
+-- Was: NERDTree. Now nvim-tree.lua (netrw is disabled in plugins.lua).
+-- Dotfiles are shown by default, like NERDTreeShowHidden = 1 in old.
+require("nvim-tree").setup({
+  on_attach = function(bufnr)
+    -- nvim-tree maps <C-t> inside its buffer to "open in new tab";
+    -- drop that local mapping so the global toggle below works everywhere.
+    pcall(vim.keymap.del, "n", "<C-t>", { buffer = bufnr })
+  end,
+})
+
+map("n", "<C-t>", function()                    -- toggle the tree on the left
+  require("nvim-tree.api").tree.toggle({ focus = true })
+end)
+
+map("n", "<C-f>", function()                    -- reveal the current file in the tree
+  require("nvim-tree.api").tree.find_file({ open = true, focus = true })
+end)
 
 -- -------------------------------------------------------------
 -- --------------------=== Fuzzy finder ===---------------------

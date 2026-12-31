@@ -20,7 +20,12 @@ return {
   -- --------------------------------------------------------
   { "ibhagwan/fzf-lua", dependencies = { "nvim-tree/nvim-web-devicons" } }, -- was: fzf.vim
   { "christoomey/vim-tmux-navigator" }, -- Ctrl-hjkl between Neovim windows and tmux panes
-  -- nerdtree is not needed: built-in netrw (:Lexplore)
+  { "nvim-tree/nvim-tree.lua", dependencies = { "nvim-tree/nvim-web-devicons" },
+    init = function()
+      -- Disable netrw: nvim-tree replaces it.
+      vim.g.loaded_netrw = 1
+      vim.g.loaded_netrwPlugin = 1
+    end },
 
   -- --------------------------------------------------------
   -- -------------------=== IDE tools ===--------------------

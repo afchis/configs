@@ -14,7 +14,7 @@ Requires Neovim 0.11+ (Ubuntu 26.04 ships 0.11.6 via apt).
 │       ├── 0_general.lua     -- options and hotkeys
 │       ├── 1_visual.lua      -- colorscheme and statusline
 │       ├── 2_base_utils.lua  -- surround, terminal
-│       ├── 3_navigation.lua  -- file tree, fzf
+│       ├── 3_navigation.lua  -- nvim-tree, fzf, tmux navigator
 │       └── 4_ide.lua         -- LSP, completion, linter, diagnostics
 └── README.md
 ```
@@ -61,7 +61,7 @@ Icons need a Nerd Font. For `clipboard=unnamedplus` in WSL, install
 | fzf + fzf.vim | fzf-lua | yes |
 | vim-commentary | built-in `gc` / `gcc` | no |
 | vim-floaterm | built-in `:terminal` | no |
-| nerdtree | built-in netrw (`:Ex`, `:Lexplore`) | no |
+| nerdtree | nvim-tree.lua | yes |
 | vim-polyglot | built-in Neovim filetype plugins | no |
 | vim-tmux-navigator | vim-tmux-navigator (Ctrl-hjkl between Neovim windows and tmux panes) | yes |
 | indentLine | replaced with nothing | no |
