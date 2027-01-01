@@ -30,7 +30,8 @@ configs/
     └── modules/
         ├── README.md
         ├── keyboard-manager/     # PowerToys Keyboard Manager profile and settings
-        └── vscode/               # selected VS Code settings for Vim and tmux
+        ├── vscode/               # selected VS Code settings for Vim and tmux
+        └── windows-terminal/     # current Windows Terminal settings
 ```
 
 Platform directories sit at the repository root, and each platform has its own
@@ -45,9 +46,9 @@ module ids: the installer finds each `module.yaml` by its `id`, so
 The shared part is `ubuntu/modules/editor/ide/core`; languages are sibling
 modules under the same group. Windows modules live under `windows/modules/`;
 `keyboard-manager/` stores the current PowerToys Keyboard Manager profile and
-settings, and `vscode/` stores the selected Vim and tmux settings and
-keybindings. Windows scripts remain a placeholder and are not wired into setup
-yet.
+settings, `vscode/` stores the selected Vim and tmux settings and keybindings,
+and `windows-terminal/` stores the current Windows Terminal settings. Windows
+scripts remain a placeholder and are not wired into setup yet.
 
 Each Ubuntu module directory contains its own files:
 
