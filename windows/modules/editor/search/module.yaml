@@ -1,0 +1,2 @@
+id: search
+requires: [core-nvim, ui]

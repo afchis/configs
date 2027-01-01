@@ -33,27 +33,35 @@ configs/
     ├── scripts/                  # user-level Windows configuration installer
     └── modules/
         ├── README.md
+        ├── editor/               # native Neovim/Neovide modules
+        │   ├── core-nvim/        # base options, keys, floating terminal, surround
+        │   ├── ui/               # colorscheme, statusline, icons, window behavior
+        │   └── search/           # file tree and fuzzy finder
         ├── keyboard-manager/     # PowerToys Keyboard Manager profile and settings
         ├── vscode/               # selected VS Code settings for Vim and tmux
         └── windows-terminal/     # current Windows Terminal settings
 ```
 
 Platform directories sit at the repository root, and each platform has its own
-`scripts/` and `modules/` tree. The current installer and modules target
-Ubuntu/WSL and use bash, apt, tmux and Unix paths. Future groups (for example
-system packages or other configuration areas) can sit alongside `editor/`
-under the relevant platform. Directory grouping is independent from logical
-module ids: the installer finds each `module.yaml` by its `id`, so
+`scripts/` and `modules/` tree. The Ubuntu installer and modules target
+Ubuntu/WSL and use bash, apt, tmux and Unix paths; the Windows installer uses
+native PowerShell paths and commands. Future groups (for example system
+packages or other configuration areas) can sit alongside `editor/` under the
+relevant platform. Directory grouping is independent from logical module ids:
+the installer finds each `module.yaml` by its `id`, so
 `ubuntu/modules/editor/core-nvim` still has id `core-nvim`.
 
 `ide/` is a group folder inside `ubuntu/modules/editor/`, not a module itself.
 The shared part is `ubuntu/modules/editor/ide/core`; languages are sibling
-modules under the same group. Windows modules live under `windows/modules/`;
-`keyboard-manager/` stores the current PowerToys Keyboard Manager profile and
-settings, `vscode/` stores the selected Vim and tmux settings and keybindings,
-and `windows-terminal/` stores the current Windows Terminal settings. The
-standalone Windows setup script installs these modules into the current user
-profile; it does not yet share the Ubuntu module resolver or install editor
+modules under the same group. Windows modules live under `windows/modules/`.
+`windows/modules/editor/` is a group holding the native Windows Neovim/Neovide
+modules with the same logical ids for the supported subset (`core-nvim`, `ui`,
+`search`); it has no tmux, LSP, formatter or DAP modules yet and does not depend
+on Ubuntu or WSL. `keyboard-manager/` stores the current PowerToys Keyboard
+Manager profile and settings, `vscode/` stores the selected Vim and tmux
+settings and keybindings, and `windows-terminal/` stores the current Windows
+Terminal settings. The standalone Windows setup script resolves and installs
+these modules into the current user profile; it does not install external
 toolchains.
 
 Each Ubuntu module directory contains its own files:
@@ -81,11 +89,19 @@ core-tmux  (independent)
 - `ide/core` requires `core-nvim`.
 - Language modules never require each other.
 
+The native Windows editor modules use the same logical ids and a compatible
+order for the supported subset: `ui` requires `core-nvim`, and `search`
+requires `core-nvim` and `ui`. The resolved order is `core-nvim`, `ui`,
+`search`. There are no Windows `core-tmux` or `ide/*` modules yet.
+
 The installer resolves dependencies by depth-first traversal, so every
 dependency appears before its dependents. The ordered module list is saved
 to `${XDG_STATE_HOME:-$HOME/.local/state}/configs/modules`, and the Neovim
 entry point reads that file to assemble plugins and load module settings
 in the same order.
+
+The Windows installer uses the same depth-first rule for its editor modules
+and saves their order to `%LOCALAPPDATA%\nvim-data\configs\modules`.
 
 ## Ubuntu setup
 
@@ -151,10 +167,31 @@ the same installer can be started with:
 powershell -ExecutionPolicy Bypass -File .\windows\scripts\setup.ps1
 ```
 
-The script copies the Windows Terminal and PowerToys Keyboard Manager snapshots
-and merges the selected VS Code settings and keybindings. Existing files are
-backed up before changes. Exit PowerToys first. VS Code `extensions.json` is a
-version record and is not installed automatically.
+The script installs the available Windows modules:
+
+- Windows Terminal and PowerToys Keyboard Manager snapshots are restored.
+- VS Code settings are merged by top-level setting name and keybindings by
+  exact entry, preserving unrelated user entries.
+- Native Neovim/Neovide editor modules are installed under
+  `%LOCALAPPDATA%\nvim`: module Lua files in `lua\modules\<id>`,
+  `core-nvim/init.lua` as `lua\configs\entry.lua`, and module order in
+  `%LOCALAPPDATA%\nvim-data\configs\modules`.
+
+Existing target files are backed up before changes under
+`%LOCALAPPDATA%\configs\backups\windows\`. The Neovim installer preserves
+existing `init.lua` code by adding or updating a marked loader block; other
+files in the Neovim config directory are left in place. It stops before
+changing targets if `init.vim` exists or the managed markers are malformed.
+Exit PowerToys first. VS Code `extensions.json` is a version record and is not
+installed automatically.
+
+Neovide uses the same Neovim configuration, so no separate editor config is
+needed. On first launch, lazy.nvim bootstraps itself and clones plugins, which
+requires Git on `PATH`. The fuzzy finder actions require `fzf`; live grep and
+git commits also use `rg` and `git`. Search actions show a warning instead of
+failing when a required tool is missing. Icons need a Nerd Font. The Windows
+editor stack does not use Ubuntu, WSL or tmux and currently has no LSP,
+formatters or DAP.
 
 ## Clean reset
 
@@ -168,6 +205,9 @@ and globally installed packages (Rust, Python tools, compilers) are preserved.
 Options such as `--plan` are forwarded to `setup.sh`.
 
 ## Keymaps
+
+The Windows editor modules use the same base, UI and search keymaps below;
+the IDE keymaps apply to the Ubuntu modules only for now.
 
 Base (`core-nvim`):
 
@@ -212,7 +252,11 @@ Language specifics:
   dry test.
 - `vim.g.mapleader` is `\`.
 - `clipboard=unnamedplus` uses the system clipboard provider if available.
+- On Windows, `:!` and `:terminal` use `pwsh` when installed, then Windows
+  PowerShell, then the native default; the floating terminal uses the same
+  shell.
 - Icons in the statusline, file tree and fuzzy finder need a Nerd Font in the
   terminal.
 - tmux navigation uses `Ctrl-h/j/k/l` from `core-tmux`; `vim-tmux-navigator`
-  from `core-nvim` provides the Neovim side.
+  from Ubuntu `core-nvim` provides the Neovim side. The Windows editor modules
+  have no tmux dependency.

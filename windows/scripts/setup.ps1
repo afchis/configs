@@ -3,11 +3,14 @@
 Install the available Windows configuration modules for the current user.
 
 .DESCRIPTION
-Installs Windows Terminal and PowerToys Keyboard Manager snapshots, and merges
-the selected VS Code settings and keybindings into existing user files.
+Installs Windows Terminal and PowerToys Keyboard Manager snapshots, merges
+the selected VS Code settings and keybindings into existing user files, and
+installs the native Windows Neovim/Neovide editor modules.
 Existing targets are backed up before any change. VS Code JSONC files are
 merged semantically; if a file must be rewritten, comments and formatting in
 that file are normalized and the original remains in the backup directory.
+Existing Neovim init.lua code is preserved by adding or updating a managed
+loader block; other files under the Neovim config directory are left alone.
 
 .PARAMETER LocalAppData
 Override %LOCALAPPDATA%. Intended for testing.
@@ -45,6 +48,8 @@ if ([string]::IsNullOrWhiteSpace($AppData)) {
 
 $script:BackupRootPath = $null
 $script:BackupCreated = $false
+$script:EditorStartMarker = '-- >>> afchis/configs windows editor >>>'
+$script:EditorEndMarker = '-- <<< afchis/configs windows editor <<<'
 
 function Read-Utf8Text {
     param([string]$Path)
@@ -292,6 +297,109 @@ function Install-SnapshotFile {
     Write-Host "Installed: $Target"
 }
 
+function Install-GeneratedText {
+    param(
+        [string]$Target,
+        [string]$Content,
+        [string]$BackupLabel
+    )
+
+    if (Test-Path -LiteralPath $Target -PathType Leaf) {
+        $existing = Read-Utf8Text $Target
+        if ($existing -ceq $Content) {
+            Write-Host "Already up to date: $Target"
+            return
+        }
+        Backup-TargetFile -Path $Target -Label $BackupLabel
+    }
+
+    Write-Utf8TextAtomic -Path $Target -Content $Content
+    Write-Host "Installed: $Target"
+}
+
+function Get-ManifestValue {
+    param(
+        [string]$Path,
+        [string]$Key
+    )
+
+    foreach ($line in [System.IO.File]::ReadAllLines($Path)) {
+        if ($line -match ('^\s*' + [regex]::Escape($Key) + '\s*:\s*(.*)$')) {
+            return $Matches[1].Trim()
+        }
+    }
+    return $null
+}
+
+function ConvertFrom-ManifestList {
+    param([string]$Raw)
+
+    if ([string]::IsNullOrWhiteSpace($Raw)) {
+        return @()
+    }
+
+    $value = $Raw.Trim()
+    if ($value.StartsWith('[') -and $value.EndsWith(']')) {
+        $value = $value.Substring(1, $value.Length - 2)
+    }
+
+    $items = @()
+    foreach ($part in ($value -split ',')) {
+        $item = $part.Trim().Trim('"').Trim("'")
+        if ($item -ne '') {
+            $items += $item
+        }
+    }
+    return $items
+}
+
+function Install-NeovimInitFile {
+    param(
+        [string]$Path,
+        [string]$EntryModule
+    )
+
+    $startMarker = $script:EditorStartMarker
+    $endMarker = $script:EditorEndMarker
+    $existing = $null
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        $existing = Read-Utf8Text $Path
+    }
+
+    $eol = "`n"
+    if ($null -ne $existing -and $existing.Contains("`r`n")) {
+        $eol = "`r`n"
+    }
+
+    $block = $startMarker + $eol + 'require("' + $EntryModule + '")' + $eol + $endMarker
+    if ($null -eq $existing) {
+        $content = $block + $eol
+    }
+    else {
+        $startIndex = $existing.IndexOf($startMarker, [System.StringComparison]::Ordinal)
+        if ($startIndex -ge 0) {
+            $endIndex = $existing.IndexOf($endMarker, $startIndex + $startMarker.Length, [System.StringComparison]::Ordinal)
+            if ($endIndex -lt 0) {
+                throw "Managed Neovim loader block in $Path has no end marker; fix the file before rerunning setup."
+            }
+            $afterEnd = $endIndex + $endMarker.Length
+            $content = $existing.Substring(0, $startIndex) + $block + $existing.Substring($afterEnd)
+        }
+        else {
+            $prefix = $existing
+            if ($prefix.Length -gt 0) {
+                if (-not $prefix.EndsWith("`n")) {
+                    $prefix += $eol
+                }
+                $prefix += $eol
+            }
+            $content = $prefix + $block + $eol
+        }
+    }
+
+    Install-GeneratedText -Target $Path -Content $content -BackupLabel 'editor\init.lua'
+}
+
 function Merge-SettingsFile {
     param(
         [string]$Source,
@@ -401,6 +509,61 @@ function Merge-KeybindingsFile {
 $windowsRoot = Split-Path -Parent $PSScriptRoot
 $modulesRoot = Join-Path $windowsRoot 'modules'
 
+# Editor modules are discovered from module.yaml and ordered by dependencies.
+$editorModulesRoot = Join-Path $modulesRoot 'editor'
+$editorModuleDirs = @{}
+if (Test-Path -LiteralPath $editorModulesRoot -PathType Container) {
+    foreach ($directory in @(Get-ChildItem -LiteralPath $editorModulesRoot -Directory)) {
+        $manifestPath = Join-Path $directory.FullName 'module.yaml'
+        if (-not (Test-Path -LiteralPath $manifestPath -PathType Leaf)) {
+            throw "Missing editor module manifest: $manifestPath"
+        }
+        $moduleId = Get-ManifestValue -Path $manifestPath -Key 'id'
+        if ([string]::IsNullOrWhiteSpace($moduleId)) {
+            throw "Missing 'id' in editor module manifest: $manifestPath"
+        }
+        if ($editorModuleDirs.ContainsKey($moduleId)) {
+            throw "Duplicate editor module id '$moduleId': $manifestPath"
+        }
+        $editorModuleDirs[$moduleId] = [pscustomobject]@{
+            Id = $moduleId
+            Directory = $directory.FullName
+            Requires = @(ConvertFrom-ManifestList -Raw (Get-ManifestValue -Path $manifestPath -Key 'requires'))
+        }
+    }
+}
+
+$resolvedEditorModules = New-Object 'System.Collections.Generic.List[string]'
+$visitingEditorModules = New-Object 'System.Collections.Generic.HashSet[string]'
+$visitedEditorModules = New-Object 'System.Collections.Generic.HashSet[string]'
+
+function Resolve-EditorModule {
+    param([string]$ModuleId)
+
+    if ($visitedEditorModules.Contains($ModuleId)) {
+        return
+    }
+    if (-not $editorModuleDirs.ContainsKey($ModuleId)) {
+        throw "Unknown editor module dependency: $ModuleId"
+    }
+    if (-not $visitingEditorModules.Add($ModuleId)) {
+        throw "Cyclic editor module dependency involving: $ModuleId"
+    }
+    foreach ($dependency in $editorModuleDirs[$ModuleId].Requires) {
+        Resolve-EditorModule -ModuleId $dependency
+    }
+    [void]$visitingEditorModules.Remove($ModuleId)
+    [void]$visitedEditorModules.Add($ModuleId)
+    [void]$resolvedEditorModules.Add($ModuleId)
+}
+
+foreach ($moduleId in ($editorModuleDirs.Keys | Sort-Object)) {
+    Resolve-EditorModule -ModuleId $moduleId
+}
+if (-not $editorModuleDirs.ContainsKey('core-nvim')) {
+    throw 'Missing required editor module: core-nvim'
+}
+
 $terminalSource = Join-Path $modulesRoot 'windows-terminal\settings.json'
 $vscodeSettingsSource = Join-Path $modulesRoot 'vscode\settings.json'
 $vscodeKeybindingsSource = Join-Path $modulesRoot 'vscode\keybindings.json'
@@ -428,6 +591,15 @@ $keyboardManagerDir = Join-Path $LocalAppData 'Microsoft\PowerToys\Keyboard Mana
 $keyboardManagerDefault = Join-Path $keyboardManagerDir 'default.json'
 $keyboardManagerSettings = Join-Path $keyboardManagerDir 'settings.json'
 
+$nvimConfigDir = Join-Path $LocalAppData 'nvim'
+$nvimDataDir = Join-Path $LocalAppData 'nvim-data'
+$nvimLuaModulesDir = Join-Path $nvimConfigDir 'lua\modules'
+$nvimEntryModule = 'configs.entry'
+$nvimEntryFile = Join-Path $nvimConfigDir 'lua\configs\entry.lua'
+$nvimInitFile = Join-Path $nvimConfigDir 'init.lua'
+$nvimInitVim = Join-Path $nvimConfigDir 'init.vim'
+$nvimStateFile = Join-Path $nvimDataDir 'configs\modules'
+
 # Validate every source before changing any files.
 $null = ConvertFrom-Jsonc -Text (Read-Utf8Text $terminalSource) -Path $terminalSource
 $parsedVscodeSettings = ConvertFrom-Jsonc -Text (Read-Utf8Text $vscodeSettingsSource) -Path $vscodeSettingsSource
@@ -453,6 +625,30 @@ if (Test-Path -LiteralPath $vscodeKeybindings -PathType Leaf) {
     $existingVscodeKeybindings = ConvertFrom-Jsonc -Text (Read-Utf8Text $vscodeKeybindings) -Path $vscodeKeybindings
     if ($null -ne $existingVscodeKeybindings) {
         Assert-JsonArray -Value $existingVscodeKeybindings -Path $vscodeKeybindings
+    }
+}
+
+# Validate Neovim sources and existing entry points before modifying any target.
+$nvimEntrySource = Join-Path $editorModuleDirs['core-nvim'].Directory 'init.lua'
+if (-not (Test-Path -LiteralPath $nvimEntrySource -PathType Leaf)) {
+    throw "Missing Neovim entry source: $nvimEntrySource"
+}
+if (Test-Path -LiteralPath $nvimInitVim -PathType Leaf) {
+    throw "Neovim init.vim found at $nvimInitVim. Move or merge it before installing Windows editor modules."
+}
+if (Test-Path -LiteralPath $nvimInitFile -PathType Leaf) {
+    $existingNvimInit = Read-Utf8Text $nvimInitFile
+    $startCount = [regex]::Matches($existingNvimInit, [regex]::Escape($script:EditorStartMarker)).Count
+    $endCount = [regex]::Matches($existingNvimInit, [regex]::Escape($script:EditorEndMarker)).Count
+    if ($startCount -eq 1 -and $endCount -eq 1) {
+        $startPosition = $existingNvimInit.IndexOf($script:EditorStartMarker, [System.StringComparison]::Ordinal)
+        $endPosition = $existingNvimInit.IndexOf($script:EditorEndMarker, [System.StringComparison]::Ordinal)
+        if ($endPosition -le $startPosition) {
+            throw "Managed Neovim loader block in $nvimInitFile is out of order; fix it before rerunning setup."
+        }
+    }
+    elseif ($startCount -ne 0 -or $endCount -ne 0) {
+        throw "Managed Neovim loader block markers in $nvimInitFile are inconsistent; fix them before rerunning setup."
     }
 }
 
@@ -483,10 +679,55 @@ Merge-KeybindingsFile -Source $vscodeKeybindingsSource -Target $vscodeKeybinding
 Install-SnapshotFile -Source $keyboardManagerDefaultSource -Target $keyboardManagerDefault -BackupLabel 'keyboard-manager\default.json'
 Install-SnapshotFile -Source $keyboardManagerSettingsSource -Target $keyboardManagerSettings -BackupLabel 'keyboard-manager\settings.json'
 
+# Install the native Windows Neovim/Neovide editor modules.
+$previousEditorModules = @()
+if (Test-Path -LiteralPath $nvimStateFile -PathType Leaf) {
+    $previousEditorModules = @((Read-Utf8Text $nvimStateFile) -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+}
+foreach ($staleId in $previousEditorModules) {
+    if ($staleId -notmatch '^[a-z0-9][a-z0-9-]*$' -or $resolvedEditorModules.Contains($staleId)) {
+        continue
+    }
+    $staleDir = Join-Path $nvimLuaModulesDir $staleId
+    if (Test-Path -LiteralPath $staleDir -PathType Container) {
+        foreach ($staleFile in @(Get-ChildItem -LiteralPath $staleDir -Recurse -File)) {
+            $relativeLabel = 'editor\' + $staleFile.FullName.Substring($nvimConfigDir.Length).TrimStart('\')
+            Backup-TargetFile -Path $staleFile.FullName -Label $relativeLabel
+        }
+        Remove-Item -LiteralPath $staleDir -Recurse -Force
+        Write-Host "Removed obsolete editor module: $staleDir"
+    }
+}
+
+foreach ($moduleId in $resolvedEditorModules) {
+    $sourceDir = $editorModuleDirs[$moduleId].Directory
+    $moduleTargetDir = Join-Path $nvimLuaModulesDir $moduleId
+    foreach ($file in @(Get-ChildItem -LiteralPath $sourceDir -File -Filter '*.lua' | Sort-Object Name)) {
+        $targetFile = Join-Path $moduleTargetDir $file.Name
+        Install-SnapshotFile -Source $file.FullName -Target $targetFile -BackupLabel ('editor\' + $moduleId + '\' + $file.Name)
+    }
+}
+Install-SnapshotFile -Source $nvimEntrySource -Target $nvimEntryFile -BackupLabel 'editor\entry.lua'
+Install-NeovimInitFile -Path $nvimInitFile -EntryModule $nvimEntryModule
+Install-GeneratedText -Target $nvimStateFile -Content (($resolvedEditorModules -join "`n") + "`n") -BackupLabel 'editor\state\modules'
+
+if (-not (Get-Command 'git' -ErrorAction SilentlyContinue)) {
+    Write-Host 'Editor requirement: Git is not on PATH. Install Git before the first Neovim or Neovide launch so lazy.nvim can install plugins.'
+}
+$missingOptionalTools = @()
+foreach ($tool in @('fzf', 'rg')) {
+    if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) {
+        $missingOptionalTools += $tool
+    }
+}
+if ($missingOptionalTools.Count -gt 0) {
+    Write-Host "Editor note: optional tools not on PATH: $($missingOptionalTools -join ', '). Search actions that need them show a warning until installed."
+}
+
 if ($script:BackupCreated) {
     Write-Host "Backups saved to $($script:BackupRootPath)"
 }
 else {
     Write-Host 'No backups were needed.'
 }
-Write-Host 'Restart Windows Terminal, VS Code, and PowerToys to load the updated settings.'
+Write-Host 'Restart Windows Terminal, VS Code, and PowerToys, and then start Neovim or Neovide to load the updated settings.'
