@@ -30,7 +30,7 @@ configs/
 │               ├── rust/         # rust-analyzer, clippy, rustfmt, rustup install hook
 │               └── cpp/          # clangd, clang-format, lightweight compiler check
 └── windows/                      # Windows 10/11 platform
-    ├── scripts/                  # placeholder for future Windows scripts
+    ├── scripts/                  # user-level Windows configuration installer
     └── modules/
         ├── README.md
         ├── keyboard-manager/     # PowerToys Keyboard Manager profile and settings
@@ -51,8 +51,10 @@ The shared part is `ubuntu/modules/editor/ide/core`; languages are sibling
 modules under the same group. Windows modules live under `windows/modules/`;
 `keyboard-manager/` stores the current PowerToys Keyboard Manager profile and
 settings, `vscode/` stores the selected Vim and tmux settings and keybindings,
-and `windows-terminal/` stores the current Windows Terminal settings. Windows
-scripts remain a placeholder and are not wired into setup yet.
+and `windows-terminal/` stores the current Windows Terminal settings. The
+standalone Windows setup script installs these modules into the current user
+profile; it does not yet share the Ubuntu module resolver or install editor
+toolchains.
 
 Each Ubuntu module directory contains its own files:
 
@@ -85,7 +87,7 @@ to `${XDG_STATE_HOME:-$HOME/.local/state}/configs/modules`, and the Neovim
 entry point reads that file to assemble plugins and load module settings
 in the same order.
 
-## Setup
+## Ubuntu setup
 
 Run from the repository root. The default profile is `standard`.
 
@@ -138,6 +140,19 @@ with lazy.nvim.
 `core-tmux` installs TPM into `~/.tmux/plugins/tpm` if it is missing and runs
 plugin installation in an isolated tmux server so an existing session is not
 interrupted.
+
+## Windows setup
+
+Run from the repository root in Windows PowerShell:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\scripts\setup.ps1
+```
+
+The script copies the Windows Terminal and PowerToys Keyboard Manager snapshots
+and merges the selected VS Code settings and keybindings. Existing files are
+backed up before changes. Exit PowerToys first. VS Code `extensions.json` is a
+version record and is not installed automatically.
 
 ## Clean reset
 
