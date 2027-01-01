@@ -7,7 +7,7 @@ if vim.g.minianimate_disable == nil then
 end
 
 -- Faster than mini.animate's 250 ms default.
-local animation_ms = 150
+local animation_ms = 80
 local timing = function(_, n) return animation_ms / n end
 
 animate.setup({
