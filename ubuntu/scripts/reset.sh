@@ -6,7 +6,6 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
 STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/configs/modules"
 SAVED=""
@@ -27,9 +26,9 @@ rm -rf \
   "$HOME/.tmux"
 
 if [ -n "$SAVED" ]; then
-  "$REPO_ROOT/scripts/setup.sh" --modules "$SAVED" "$@"
+  "$SCRIPT_DIR/setup.sh" --modules "$SAVED" "$@"
 else
-  "$REPO_ROOT/scripts/setup.sh" "$@"
+  "$SCRIPT_DIR/setup.sh" "$@"
 fi
 
 echo "Clean setup applied. Restart tmux and Neovim."

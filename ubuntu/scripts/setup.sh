@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # Install the modular tmux/Neovim configuration.
 #
-#   ./scripts/setup.sh --plan
-#   ./scripts/setup.sh --profile minimal
-#   ./scripts/setup.sh --profile standard
-#   ./scripts/setup.sh --profile standard --auto
-#   ./scripts/setup.sh --modules ui,ide/rust
+#   ./ubuntu/scripts/setup.sh --plan
+#   ./ubuntu/scripts/setup.sh --profile minimal
+#   ./ubuntu/scripts/setup.sh --profile standard
+#   ./ubuntu/scripts/setup.sh --profile standard --auto
+#   ./ubuntu/scripts/setup.sh --modules ui,ide/rust
 #
 # Base modules core-nvim and core-tmux are always included.
 set -euo pipefail
@@ -18,7 +18,7 @@ export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
 usage() {
   cat <<'EOF'
-Usage: ./scripts/setup.sh [options]
+Usage: ./ubuntu/scripts/setup.sh [options]
 
 Options:
   --plan              Show modules and actions without changing files.

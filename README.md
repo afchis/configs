@@ -9,38 +9,39 @@ shared IDE infrastructure and language support are added independently.
 ```
 configs/
 ├── README.md
-├── scripts/
-│   ├── lib.sh
-│   ├── setup.sh
-│   └── reset.sh
-├── ubuntu/                     # Ubuntu / WSL platform
+├── ubuntu/                       # Ubuntu / WSL platform
+│   ├── scripts/
+│   │   ├── lib.sh
+│   │   ├── setup.sh
+│   │   └── reset.sh
 │   └── modules/
-│       └── editor/             # editor and terminal stack
-│           ├── core-nvim/      # base Neovim options, keys, floating terminal, surround
-│           ├── core-tmux/      # tmux settings, keys, plugins, TPM installer
-│           ├── ui/             # colorscheme, statusline, icons, window behavior
-│           ├── search/         # file tree and fuzzy finder
+│       └── editor/               # editor and terminal stack
+│           ├── core-nvim/        # base Neovim options, keys, floating terminal, surround
+│           ├── core-tmux/        # tmux settings, keys, plugins, TPM installer
+│           ├── ui/               # colorscheme, statusline, icons, window behavior
+│           ├── search/           # file tree and fuzzy finder
 │           └── ide/
-│               ├── core/       # shared completion, linting, diagnostics, LSP keys
-│               ├── python/     # pylsp, ruff, pipx install hook
-│               ├── rust/       # rust-analyzer, clippy, rustfmt, rustup install hook
-│               └── cpp/        # clangd, clang-format, lightweight compiler check
-└── windows-11/                 # Windows 11 platform
-    └── modules/                # placeholder for future Windows modules
+│               ├── core/         # shared completion, linting, diagnostics, LSP keys
+│               ├── python/       # pylsp, ruff, pipx install hook
+│               ├── rust/         # rust-analyzer, clippy, rustfmt, rustup install hook
+│               └── cpp/          # clangd, clang-format, lightweight compiler check
+└── windows/                      # Windows 10/11 platform placeholder
+    ├── scripts/                  # placeholder for future Windows scripts
+    └── modules/                  # placeholder for future Windows modules
 ```
 
-Platform directories sit at the repository root, each with its own `modules/`
-tree. The current installer and modules target Ubuntu/WSL and use bash, apt,
-tmux and Unix paths. Future groups (for example system packages or other
-configuration areas) can sit alongside `editor/` under the relevant platform.
-Directory grouping is independent from logical module ids: the installer finds
-each `module.yaml` by its `id`, so `ubuntu/modules/editor/core-nvim` still has
-id `core-nvim`.
+Platform directories sit at the repository root, and each platform has its own
+`scripts/` and `modules/` tree. The current installer and modules target
+Ubuntu/WSL and use bash, apt, tmux and Unix paths. Future groups (for example
+system packages or other configuration areas) can sit alongside `editor/`
+under the relevant platform. Directory grouping is independent from logical
+module ids: the installer finds each `module.yaml` by its `id`, so
+`ubuntu/modules/editor/core-nvim` still has id `core-nvim`.
 
 `ide/` is a group folder inside `ubuntu/modules/editor/`, not a module itself.
 The shared part is `ubuntu/modules/editor/ide/core`; languages are sibling
-modules under the same group. Windows 11 modules can be added under
-`windows-11/modules/` later and are not wired into setup yet.
+modules under the same group. Windows modules can be added under
+`windows/modules/` later and are not wired into setup yet.
 
 Each module directory contains its own files:
 
@@ -78,13 +79,13 @@ in the same order.
 Run from the repository root. The default profile is `standard`.
 
 ```bash
-./scripts/setup.sh --plan
-./scripts/setup.sh --profile minimal
-./scripts/setup.sh --profile standard
-./scripts/setup.sh --profile python
-./scripts/setup.sh --profile rust
-./scripts/setup.sh --profile cpp
-./scripts/setup.sh --profile all
+./ubuntu/scripts/setup.sh --plan
+./ubuntu/scripts/setup.sh --profile minimal
+./ubuntu/scripts/setup.sh --profile standard
+./ubuntu/scripts/setup.sh --profile python
+./ubuntu/scripts/setup.sh --profile rust
+./ubuntu/scripts/setup.sh --profile cpp
+./ubuntu/scripts/setup.sh --profile all
 ```
 
 Profiles:
@@ -101,8 +102,8 @@ Profiles:
 Explicit module roots can be passed instead of a profile:
 
 ```bash
-./scripts/setup.sh --modules ui,ide/python
-./scripts/setup.sh --profile standard --auto
+./ubuntu/scripts/setup.sh --modules ui,ide/python
+./ubuntu/scripts/setup.sh --profile standard --auto
 ```
 
 `--auto` adds language modules when their runtime is already on `PATH`
@@ -130,7 +131,7 @@ interrupted.
 ## Clean reset
 
 ```bash
-./scripts/reset.sh
+./ubuntu/scripts/reset.sh
 ```
 
 `reset.sh` removes Neovim config, plugins, data and cache, plus tmux config and
