@@ -221,7 +221,7 @@ Base (`core-nvim`):
 
 UI (`ui`):
 
-- `\aw` — toggle window animations (off by default)
+- `\wa` — toggle window animations (off by default)
 
 Search (`search`):
 

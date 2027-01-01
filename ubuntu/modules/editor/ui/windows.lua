@@ -1,18 +1,22 @@
 -- Window behavior: focus sizing for 3+ vertical windows and optional animations.
 local animate = require("mini.animate")
 
--- Animations are off by default; <leader>aw turns them on.
+-- Animations are off by default; <leader>wa turns them on.
 if vim.g.minianimate_disable == nil then
   vim.g.minianimate_disable = true
 end
 
+-- Faster than mini.animate's 250 ms default.
+local animation_ms = 150
+local timing = function(_, n) return animation_ms / n end
+
 animate.setup({
   cursor = { enable = false },
   scroll = { enable = false },
-  resize = { enable = true },
+  resize = { enable = true, timing = timing },
   -- Opening splits is animated below; close uses mini.animate as is.
   open = { enable = false },
-  close = { enable = true },
+  close = { enable = true, timing = timing },
 })
 
 local cache = {}
@@ -251,7 +255,7 @@ local function animate_open(new_win)
       end
       apply_state(state, orient)
       return true
-    end, function() return 250 / n_steps end, { max_steps = n_steps + 1 })
+    end, function() return animation_ms / n_steps end, { max_steps = n_steps + 1 })
   end)
 end
 

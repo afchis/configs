@@ -32,7 +32,7 @@ is reported with `vim.notify`.
 - `ui`: `gruvbox.nvim`, `nvim-web-devicons`, `lualine.nvim`, `mini.animate`
 - `search`: `fzf-lua`, `nvim-tree.lua`
 
-Animations are disabled by default; `<leader>aw` toggles them.
+Animations are disabled by default; `<leader>wa` toggles them.
 
 ## Windows adaptations
 
