@@ -1,0 +1,39 @@
+{
+  "vim.insertModeKeyBindings": [
+    {
+      "before": [
+        "j",
+        "k"
+      ],
+      "after": [
+        "<Esc>"
+      ]
+    },
+    {
+      "before": [
+        "k",
+        "j"
+      ],
+      "after": [
+        "<Esc>"
+      ]
+    }
+  ],
+  "vim.normalModeKeyBindings": [
+    {
+      "before": [
+        "leader",
+        "g",
+        "d"
+      ],
+      "after": [
+        "F12"
+      ]
+    }
+  ],
+  "extensions.experimental.affinity": {
+    "asvetliakov.vscode-neovim": 1
+  },
+  "tmuxKeybinding.enableCtrlBPrefix": true,
+  "tmuxKeybinding.enableCtrlAPrefix": false
+}
