@@ -143,7 +143,9 @@ interrupted.
 
 ## Windows setup
 
-Run from the repository root in Windows PowerShell:
+After extracting the repository ZIP, double-click `windows\scripts\setup.cmd`.
+The launcher runs PowerShell and pauses so errors stay visible. From a terminal,
+the same installer can be started with:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\windows\scripts\setup.ps1

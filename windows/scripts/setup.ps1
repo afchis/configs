@@ -193,7 +193,8 @@ function ConvertFrom-Jsonc {
     }
 
     try {
-        return (ConvertFrom-Json -InputObject $json)
+        $parsed = ConvertFrom-Json -InputObject $json
+        return ,$parsed
     }
     catch {
         throw "Invalid JSON in ${Path}: $($_.Exception.Message)"
