@@ -15,7 +15,8 @@ Requires Neovim 0.11+ (Ubuntu 26.04 ships 0.11.6 via apt).
 │       ├── 1_visual.lua      -- colorscheme and statusline
 │       ├── 2_base_utils.lua  -- surround, floating terminal
 │       ├── 3_navigation.lua  -- nvim-tree, fzf, tmux navigator
-│       └── 4_ide.lua         -- LSP, completion, linter, diagnostics
+│       ├── 4_ide.lua         -- LSP, completion, linter, diagnostics
+│       └── 5_animation.lua   -- animated window open/resize/close
 └── README.md
 ```
 
@@ -25,7 +26,7 @@ tmux plugins are installed by TPM (the setup script does it automatically;
 manually: `prefix + I` inside tmux).
 
 `init.lua` loads files in the same order as the old `.vimrc`:
-`0_general` → plugins → `1_visual` → `2_base_utils` → `3_navigation` → `4_ide`.
+`0_general` → plugins → `1_visual` → `2_base_utils` → `3_navigation` → `4_ide` → `5_animation`.
 
 ## Install
 
@@ -71,6 +72,7 @@ and Neovim afterwards.
 | `\ff` / `\fg` / `\fb` / `\fc` | files / grep / buffers / commits (fzf-lua) |
 | `\<Space>` | toggle the floating terminal (`<Esc>` leaves terminal mode) |
 | `\c` / `\j` / `\k` (inside the terminal) | new floating terminal / next / previous |
+| `\aw` | toggle window animations (resize/open/close) |
 | `gd` / `K` | definition / hover (LSP) |
 | `grn` / `gra` / `grr` / `gri` | rename / code action / references / implementation (LSP) |
 | `grt` / `gO` | type definition / document symbols (LSP) |
@@ -105,3 +107,5 @@ directory, `a` adds, `d` deletes, `r` renames, `?` shows help.
 - LSP is configured for Python only (pylsp); add other languages one by one.
 - Tokyo Night was broken in Vim (it is a Neovim plugin); here it can be added
   as a regular plugin if desired.
+- Window animations run inside terminal Neovim (`mini.animate`, in cell steps).
+  For pixel-smooth window movement, a GUI such as Neovide is required.
