@@ -14,19 +14,27 @@ configs/
 │   ├── setup.sh
 │   └── reset.sh
 └── modules/
-    ├── core-nvim/   # base Neovim options, keys, floating terminal, surround
-    ├── core-tmux/   # tmux settings, keys, plugins, TPM installer
-    ├── ui/          # colorscheme, statusline, icons, window behavior
-    ├── search/      # file tree and fuzzy finder
-    └── ide/
-        ├── core/    # shared completion, linting, diagnostics, LSP keys
-        ├── python/  # pylsp, ruff, pipx install hook
-        ├── rust/    # rust-analyzer, clippy, rustfmt, rustup install hook
-        └── cpp/     # clangd, clang-format, lightweight compiler check
+    └── editor/          # editor and terminal stack
+        ├── core-nvim/   # base Neovim options, keys, floating terminal, surround
+        ├── core-tmux/   # tmux settings, keys, plugins, TPM installer
+        ├── ui/          # colorscheme, statusline, icons, window behavior
+        ├── search/      # file tree and fuzzy finder
+        └── ide/
+            ├── core/    # shared completion, linting, diagnostics, LSP keys
+            ├── python/  # pylsp, ruff, pipx install hook
+            ├── rust/    # rust-analyzer, clippy, rustfmt, rustup install hook
+            └── cpp/     # clangd, clang-format, lightweight compiler check
 ```
 
-`ide/` is a group folder, not a module itself. The shared part is
-`modules/ide/core`; languages are sibling modules under the same group.
+`modules/editor/` groups the current editor and terminal modules. Future
+unrelated groups (for example apt packages or other configuration areas)
+can sit alongside it under `modules/`. Directory grouping is independent
+from logical module ids: the installer finds each `module.yaml` by its `id`,
+so `modules/editor/core-nvim` still has id `core-nvim`.
+
+`ide/` is a group folder inside `modules/editor/`, not a module itself. The
+shared part is `modules/editor/ide/core`; languages are sibling modules under
+the same group.
 
 Each module directory contains its own files:
 

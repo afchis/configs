@@ -26,13 +26,29 @@ manifest_list() {
   done
 }
 
+MANIFEST_PATH=""
+
+# Find a module by logical id anywhere under modules/ (directories may be grouped).
+find_module_manifest() {
+  local wanted="$1" manifest id
+  MANIFEST_PATH=""
+  while IFS= read -r manifest; do
+    id="$(manifest_raw "$manifest" id)"
+    if [ "$id" = "$wanted" ]; then
+      MANIFEST_PATH="$manifest"
+      return 0
+    fi
+  done < <(find "$MODULES_DIR" -name module.yaml | sort)
+  return 1
+}
+
 ORDERED_MODULES=()
 APT_PACKAGES=()
 declare -gA _visited_modules=()
 declare -gA _visiting_modules=()
 
 resolve_visit() {
-  local id="$1" dir dep
+  local id="$1" manifest dep
   if [[ -n "${_visited_modules[$id]:-}" ]]; then
     return 0
   fi
@@ -40,15 +56,15 @@ resolve_visit() {
     echo "Error: dependency cycle involving module '$id'" >&2
     exit 1
   fi
-  dir="$MODULES_DIR/$id"
-  if [ ! -f "$dir/module.yaml" ]; then
+  if ! find_module_manifest "$id"; then
     echo "Error: unknown module '$id'" >&2
     exit 1
   fi
+  manifest="$MANIFEST_PATH"
   _visiting_modules[$id]=1
   while IFS= read -r dep; do
     [ -n "$dep" ] && resolve_visit "$dep"
-  done < <(manifest_list "$dir/module.yaml" requires)
+  done < <(manifest_list "$manifest" requires)
   unset "_visiting_modules[$id]"
   _visited_modules[$id]=1
   ORDERED_MODULES+=("$id")
@@ -67,8 +83,8 @@ resolve_modules() {
 detect_modules() {
   local manifest id cmds cmd found
   while IFS= read -r manifest; do
-    id="${manifest#"$MODULES_DIR"/}"
-    id="${id%/module.yaml}"
+    id="$(manifest_raw "$manifest" id)"
+    [ -z "$id" ] && continue
     cmds="$(manifest_list "$manifest" detect_any)"
     [ -z "$cmds" ] && continue
     found=0
@@ -90,7 +106,11 @@ collect_apt_packages() {
   local -A seen=()
   APT_PACKAGES=()
   for id in "$@"; do
-    manifest="$MODULES_DIR/$id/module.yaml"
+    if ! find_module_manifest "$id"; then
+      echo "Error: unknown module '$id'" >&2
+      exit 1
+    fi
+    manifest="$MANIFEST_PATH"
     while IFS= read -r pkg; do
       [ -z "$pkg" ] && continue
       if [ -z "${seen[$pkg]:-}" ]; then
@@ -133,7 +153,11 @@ install_module_files() {
   mkdir -p "$HOME/.config/nvim/lua/modules"
 
   for id in "${ORDERED_MODULES[@]}"; do
-    src="$MODULES_DIR/$id"
+    if ! find_module_manifest "$id"; then
+      echo "Error: unknown module '$id'" >&2
+      exit 1
+    fi
+    src="$(dirname "$MANIFEST_PATH")"
     if [ "$id" = "core-tmux" ]; then
       mkdir -p "$HOME/.tmux"
       [ -f "$src/tmux.conf" ] && cp -f "$src/tmux.conf" "$HOME/.tmux.conf"
@@ -161,38 +185,49 @@ write_module_state() {
 }
 
 run_install_hooks() {
-  local id install script
+  local id manifest dir install script
   for id in "${ORDERED_MODULES[@]}"; do
-    install="$(manifest_raw "$MODULES_DIR/$id/module.yaml" install)"
+    if ! find_module_manifest "$id"; then
+      echo "Error: unknown module '$id'" >&2
+      exit 1
+    fi
+    manifest="$MANIFEST_PATH"
+    dir="$(dirname "$manifest")"
+    install="$(manifest_raw "$manifest" install)"
     [ -z "$install" ] && continue
     if [ "${CONFIGS_SKIP_TOOLS:-0}" = "1" ]; then
       echo "==> Skipping install hook for $id (CONFIGS_SKIP_TOOLS=1)"
       continue
     fi
-    script="$MODULES_DIR/$id/$install"
+    script="$dir/$install"
     if [ ! -f "$script" ]; then
       echo "Error: install hook not found for $id: $install" >&2
       exit 1
     fi
     echo "==> Running install hook for $id"
-    (cd "$MODULES_DIR/$id" && bash "$script")
+    (cd "$dir" && bash "$script")
   done
 }
 
 verify_modules() {
-  local id cmd failures=0
+  local id manifest cmd failures=0
   if [ "${CONFIGS_SKIP_TOOLS:-0}" = "1" ]; then
     echo "==> Skipping tool verification (CONFIGS_SKIP_TOOLS=1)"
     return 0
   fi
   for id in "${ORDERED_MODULES[@]}"; do
+    if ! find_module_manifest "$id"; then
+      echo "Error: unknown module '$id'" >&2
+      exit 1
+    fi
+    manifest="$MANIFEST_PATH"
     while IFS= read -r cmd; do
       [ -z "$cmd" ] && continue
       if ! command -v "$cmd" >/dev/null 2>&1; then
         echo "Missing command for $id: $cmd" >&2
         failures=1
       fi
-    done < <(manifest_list "$MODULES_DIR/$id/module.yaml" verify)
+    done < <(manifest_list "$manifest" verify)
   done
   if [ "$failures" -ne 0 ]; then
     return 1

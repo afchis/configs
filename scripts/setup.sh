@@ -131,7 +131,11 @@ collect_apt_packages "${ORDERED_MODULES[@]}"
 print_plan() {
   local id hooks=()
   for id in "${ORDERED_MODULES[@]}"; do
-    if [ -n "$(manifest_raw "$MODULES_DIR/$id/module.yaml" install)" ]; then
+    if ! find_module_manifest "$id"; then
+      echo "Error: unknown module '$id'" >&2
+      exit 1
+    fi
+    if [ -n "$(manifest_raw "$MANIFEST_PATH" install)" ]; then
       hooks+=("$id")
     fi
   done
