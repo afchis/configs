@@ -1,0 +1,6 @@
+id: core-tmux
+requires: []
+apt: [tmux]
+detect_any: []
+install: install.sh
+verify: [tmux]

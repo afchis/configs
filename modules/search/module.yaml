@@ -1,0 +1,5 @@
+id: search
+requires: [core-nvim]
+apt: [fzf, ripgrep]
+detect_any: []
+verify: [fzf, rg]

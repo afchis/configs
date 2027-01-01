@@ -1,0 +1,5 @@
+id: core-nvim
+requires: []
+apt: [neovim, git]
+detect_any: []
+verify: [nvim, git]

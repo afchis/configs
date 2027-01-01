@@ -1,0 +1,6 @@
+id: ide/cpp
+requires: [ide/core]
+apt: [clangd, clang-format]
+detect_any: [clang++, g++]
+install: install.sh
+verify: [clangd, clang-format]

@@ -1,15 +1,18 @@
 #!/usr/bin/env bash
-# Clean re-apply of the Neovim and tmux setup from the repository:
-#   1) removes the current Neovim config, plugins, data and cache;
-#   2) removes the current tmux config and everything in ~/.tmux
-#      (including already installed tmux plugins and resurrect sessions);
-#   3) runs scripts/setup.sh to install packages, copy configs and install plugins.
-# Use it when the environment is broken or must match the repository exactly.
-# Run from any directory:
-#   ./scripts/reset.sh
+# Clean re-apply of the tmux and Neovim configuration.
+# Removes configs, Neovim plugins/data/cache and tmux config/plugins, then
+# runs setup.sh with the previously enabled modules. Toolchains such as
+# Rust, Python packages and compilers are left untouched.
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+
+STATE_FILE="${XDG_STATE_HOME:-$HOME/.local/state}/configs/modules"
+SAVED=""
+if [ -f "$STATE_FILE" ]; then
+  SAVED="$(awk 'NF && $1 !~ /^#/ {print}' "$STATE_FILE" | paste -sd, -)"
+fi
 
 echo "==> Removing Neovim config, plugins, data and cache"
 rm -rf \
@@ -23,7 +26,10 @@ rm -rf \
   "$HOME/.tmux.conf" \
   "$HOME/.tmux"
 
-# Packages, configs from data/home/, TPM plugins and lazy.nvim plugins.
-"$REPO_ROOT/scripts/setup.sh"
+if [ -n "$SAVED" ]; then
+  "$REPO_ROOT/scripts/setup.sh" --modules "$SAVED" "$@"
+else
+  "$REPO_ROOT/scripts/setup.sh" "$@"
+fi
 
-echo "Clean setup applied. Restart tmux (exit all sessions or 'tmux kill-server') and Neovim."
+echo "Clean setup applied. Restart tmux and Neovim."

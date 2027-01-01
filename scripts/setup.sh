@@ -1,49 +1,161 @@
 #!/usr/bin/env bash
-# First-run setup of a fresh environment (Ubuntu / WSL):
-#   1) checks the base apt packages Neovim and tmux need, installs the missing ones;
-#   2) copies configs and plugins from the repository into ~;
-#   3) installs tmux plugins (TPM) and Neovim plugins (lazy.nvim) from GitHub.
-# Run from any directory:
-#   ./scripts/setup.sh
+# Install the modular tmux/Neovim configuration.
+#
+#   ./scripts/setup.sh --plan
+#   ./scripts/setup.sh --profile minimal
+#   ./scripts/setup.sh --profile standard
+#   ./scripts/setup.sh --profile standard --auto
+#   ./scripts/setup.sh --modules ui,ide/rust
+#
+# Base modules core-nvim and core-tmux are always included.
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib.sh
+. "$SCRIPT_DIR/lib.sh"
 
-sudo=""
-if [ "$(id -u)" -ne 0 ]; then sudo="sudo"; fi
+export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 
-# --- 1. Base packages ---------------------------------------------------
-# neovim, tmux — the editor and the multiplexer themselves;
-# fzf, ripgrep — search; git — downloading plugins.
-PACKAGES=(tmux neovim fzf ripgrep git)
-missing=()
-for pkg in "${PACKAGES[@]}"; do
-  dpkg -s "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
+usage() {
+  cat <<'EOF'
+Usage: ./scripts/setup.sh [options]
+
+Options:
+  --plan              Show modules and actions without changing files.
+  --profile NAME      minimal | standard | python | rust | cpp | all
+                      Default: standard.
+  --modules A,B       Explicit module roots instead of a profile.
+                      Example: ui,search,ide/python
+  --auto              Add language modules whose runtime is already present.
+  -h, --help          Show this help.
+
+Profiles:
+  minimal   core-nvim, core-tmux
+  standard  core-nvim, core-tmux, ui, search
+  python    standard + ide/python
+  rust      standard + ide/rust
+  cpp       standard + ide/cpp
+  all       core-nvim, core-tmux, ui, search, ide/python, ide/rust, ide/cpp
+
+The common IDE infrastructure ide/core is added automatically as a dependency.
+EOF
+}
+
+PROFILE="standard"
+MODULES_ARG=""
+AUTO=0
+PLAN=0
+
+while [ "$#" -gt 0 ]; do
+  case "$1" in
+    --plan)
+      PLAN=1
+      ;;
+    --profile)
+      PROFILE="${2:?missing value for --profile}"
+      shift
+      ;;
+    --profile=*)
+      PROFILE="${1#*=}"
+      ;;
+    --modules)
+      MODULES_ARG="${2:?missing value for --modules}"
+      shift
+      ;;
+    --modules=*)
+      MODULES_ARG="${1#*=}"
+      ;;
+    --auto)
+      AUTO=1
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    *)
+      echo "Error: unknown option '$1'" >&2
+      usage >&2
+      exit 2
+      ;;
+  esac
+  shift
 done
 
-if [ "${#missing[@]}" -gt 0 ]; then
-  echo "==> Installing packages: ${missing[*]}"
-  $sudo apt update
-  $sudo apt install -y "${missing[@]}"
+case "$PROFILE" in
+  minimal|standard|python|rust|cpp|all) ;;
+  *)
+    echo "Error: unknown profile '$PROFILE'" >&2
+    exit 2
+    ;;
+esac
+
+ROOTS=(core-nvim core-tmux)
+
+if [ -n "$MODULES_ARG" ]; then
+  IFS=',' read -r -a extra_modules <<< "$MODULES_ARG"
+  for id in "${extra_modules[@]}"; do
+    id="${id//[[:space:]]/}"
+    [ -n "$id" ] && ROOTS+=("$id")
+  done
 else
-  echo "==> Base packages already installed: ${PACKAGES[*]}"
+  case "$PROFILE" in
+    minimal)
+      ;;
+    standard)
+      ROOTS+=(ui search)
+      ;;
+    python)
+      ROOTS+=(ui search ide/python)
+      ;;
+    rust)
+      ROOTS+=(ui search ide/rust)
+      ;;
+    cpp)
+      ROOTS+=(ui search ide/cpp)
+      ;;
+    all)
+      ROOTS+=(ui search ide/python ide/rust ide/cpp)
+      ;;
+  esac
 fi
 
-# --- 2. Configs and plugins from the repository -------------------------
-echo "==> Copying data/home/ to $HOME"
-cp -r -a "$REPO_ROOT/data/home/." "$HOME/"
+if [ "$AUTO" -eq 1 ]; then
+  while IFS= read -r id; do
+    [ -n "$id" ] && ROOTS+=("$id")
+  done < <(detect_modules)
+fi
 
-# --- 3. tmux plugins (TPM) ----------------------------------------------
-echo "==> Installing tmux plugins"
-cleanup() { tmux kill-session -t tpm-setup 2>/dev/null || true; }
-trap cleanup EXIT
-tmux new-session -d -s tpm-setup
-tmux source-file "$HOME/.tmux.conf"
-sleep 1
-"$HOME/.tmux/plugins/tpm/bin/install_plugins"
+resolve_modules "${ROOTS[@]}"
+collect_apt_packages "${ORDERED_MODULES[@]}"
 
-# --- 4. Neovim plugins (lazy.nvim) --------------------------------------
-echo "==> Installing Neovim plugins"
-nvim --headless "+Lazy! sync" +qa
+print_plan() {
+  local id hooks=()
+  for id in "${ORDERED_MODULES[@]}"; do
+    if [ -n "$(manifest_raw "$MODULES_DIR/$id/module.yaml" install)" ]; then
+      hooks+=("$id")
+    fi
+  done
+  echo "Plan only: no files or packages will be changed."
+  echo "Profile: $PROFILE"
+  [ -n "$MODULES_ARG" ] && echo "Explicit modules: $MODULES_ARG"
+  [ "$AUTO" -eq 1 ] && echo "Auto-detection: enabled"
+  echo "Modules in load order: ${ORDERED_MODULES[*]}"
+  echo "apt packages: ${APT_PACKAGES[*]:-none}"
+  echo "Install hooks: ${hooks[*]:-none}"
+  echo "State file: ${XDG_STATE_HOME:-$HOME/.local/state}/configs/modules"
+}
 
-echo "Done."
+if [ "$PLAN" -eq 1 ]; then
+  print_plan
+  exit 0
+fi
+
+echo "==> Selected modules: ${ORDERED_MODULES[*]}"
+install_apt_packages
+install_module_files
+write_module_state
+run_install_hooks
+verify_modules
+sync_neovim_plugins
+
+echo "Done. Restart tmux and Neovim to load the new configuration."

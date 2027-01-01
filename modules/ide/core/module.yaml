@@ -1,0 +1,5 @@
+id: ide/core
+requires: [core-nvim]
+apt: []
+detect_any: []
+verify: []

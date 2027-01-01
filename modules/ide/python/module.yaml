@@ -1,0 +1,6 @@
+id: ide/python
+requires: [ide/core]
+apt: [python3, pipx]
+detect_any: [python3]
+install: install.sh
+verify: [python3, pylsp, ruff]
