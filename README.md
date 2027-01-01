@@ -4,6 +4,10 @@ Modular tmux and Neovim configuration, installed from one repository.
 A minimal machine gets the core editor and multiplexer; interface, search,
 shared IDE infrastructure and language support are added independently.
 
+Primary development targets Linux (Ubuntu). Windows support follows behind:
+compatible changes are adapted gradually in separate native Windows modules,
+so features may lag behind or differ between platforms.
+
 ## Structure
 
 ```
