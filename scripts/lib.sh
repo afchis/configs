@@ -2,7 +2,8 @@
 # Shared helpers for module resolution, installation and state.
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-MODULES_DIR="$REPO_ROOT/modules"
+# The current installer targets Ubuntu/WSL modules.
+MODULES_DIR="$REPO_ROOT/ubuntu/modules"
 
 manifest_raw() {
   local file="$1" key="$2"

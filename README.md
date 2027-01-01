@@ -13,32 +13,34 @@ configs/
 │   ├── lib.sh
 │   ├── setup.sh
 │   └── reset.sh
-└── modules/
-    ├── linux/                # Ubuntu / WSL modules
-    │   └── editor/           # editor and terminal stack
-    │       ├── core-nvim/    # base Neovim options, keys, floating terminal, surround
-    │       ├── core-tmux/    # tmux settings, keys, plugins, TPM installer
-    │       ├── ui/           # colorscheme, statusline, icons, window behavior
-    │       ├── search/       # file tree and fuzzy finder
-    │       └── ide/
-    │           ├── core/     # shared completion, linting, diagnostics, LSP keys
-    │           ├── python/   # pylsp, ruff, pipx install hook
-    │           ├── rust/     # rust-analyzer, clippy, rustfmt, rustup install hook
-    │           └── cpp/      # clangd, clang-format, lightweight compiler check
-    └── windows/              # placeholder for future Windows modules
+├── ubuntu/                     # Ubuntu / WSL platform
+│   └── modules/
+│       └── editor/             # editor and terminal stack
+│           ├── core-nvim/      # base Neovim options, keys, floating terminal, surround
+│           ├── core-tmux/      # tmux settings, keys, plugins, TPM installer
+│           ├── ui/             # colorscheme, statusline, icons, window behavior
+│           ├── search/         # file tree and fuzzy finder
+│           └── ide/
+│               ├── core/       # shared completion, linting, diagnostics, LSP keys
+│               ├── python/     # pylsp, ruff, pipx install hook
+│               ├── rust/       # rust-analyzer, clippy, rustfmt, rustup install hook
+│               └── cpp/        # clangd, clang-format, lightweight compiler check
+└── windows-11/                 # Windows 11 platform
+    └── modules/                # placeholder for future Windows modules
 ```
 
-Platform directories separate Windows and Linux; the current modules target
-Ubuntu/WSL and use bash, apt, tmux and Unix paths. Future groups (for example
-system packages or other configuration areas) can sit alongside `editor/`
-under the relevant platform. Directory grouping is independent from logical
-module ids: the installer finds each `module.yaml` by its `id`, so
-`modules/linux/editor/core-nvim` still has id `core-nvim`.
+Platform directories sit at the repository root, each with its own `modules/`
+tree. The current installer and modules target Ubuntu/WSL and use bash, apt,
+tmux and Unix paths. Future groups (for example system packages or other
+configuration areas) can sit alongside `editor/` under the relevant platform.
+Directory grouping is independent from logical module ids: the installer finds
+each `module.yaml` by its `id`, so `ubuntu/modules/editor/core-nvim` still has
+id `core-nvim`.
 
-`ide/` is a group folder inside `modules/linux/editor/`, not a module itself.
-The shared part is `modules/linux/editor/ide/core`; languages are sibling
-modules under the same group. Windows modules can be added under
-`modules/windows/` later and are not wired into setup yet.
+`ide/` is a group folder inside `ubuntu/modules/editor/`, not a module itself.
+The shared part is `ubuntu/modules/editor/ide/core`; languages are sibling
+modules under the same group. Windows 11 modules can be added under
+`windows-11/modules/` later and are not wired into setup yet.
 
 Each module directory contains its own files:
 
