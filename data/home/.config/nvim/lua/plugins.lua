@@ -13,7 +13,8 @@ return {
   -- -------------------=== Base utils ===-------------------
   -- --------------------------------------------------------
   { "kylechui/nvim-surround", version = "*" }, -- was: vim-surround
-  -- commentary and floaterm are not needed: built-in gcc and :terminal
+  -- commentary is not needed: built-in gcc
+  { "voldikss/vim-floaterm" }, -- floating terminal (was: vim-floaterm)
 
   -- --------------------------------------------------------
   -- ------------=== Code/project navigation ===-------------

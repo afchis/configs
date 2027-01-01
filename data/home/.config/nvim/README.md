@@ -13,7 +13,7 @@ Requires Neovim 0.11+ (Ubuntu 26.04 ships 0.11.6 via apt).
 │   └── config/
 │       ├── 0_general.lua     -- options and hotkeys
 │       ├── 1_visual.lua      -- colorscheme and statusline
-│       ├── 2_base_utils.lua  -- surround, terminal
+│       ├── 2_base_utils.lua  -- surround, floating terminal
 │       ├── 3_navigation.lua  -- nvim-tree, fzf, tmux navigator
 │       └── 4_ide.lua         -- LSP, completion, linter, diagnostics
 └── README.md
@@ -69,7 +69,8 @@ and Neovim afterwards.
 | `<C-t>` | toggle the file tree (nvim-tree) |
 | `<C-f>` | reveal the current file in the tree |
 | `\ff` / `\fg` / `\fb` / `\fc` | files / grep / buffers / commits (fzf-lua) |
-| `\<Space>` | terminal in a split (`<Esc>` leaves terminal mode) |
+| `\<Space>` | toggle the floating terminal (`<Esc>` leaves terminal mode) |
+| `\c` / `\j` / `\k` (inside the terminal) | new floating terminal / next / previous |
 | `gd` / `K` | definition / hover (LSP) |
 | `grn` / `gra` / `grr` / `gri` | rename / code action / references / implementation (LSP) |
 | `grt` / `gO` | type definition / document symbols (LSP) |
@@ -91,7 +92,7 @@ directory, `a` adds, `d` deletes, `r` renames, `?` shows help.
 | vim-surround | nvim-surround | yes |
 | fzf + fzf.vim | fzf-lua | yes |
 | vim-commentary | built-in `gc` / `gcc` | no |
-| vim-floaterm | built-in `:terminal` | no |
+| vim-floaterm | vim-floaterm | yes |
 | nerdtree | nvim-tree.lua | yes |
 | vim-polyglot | built-in Neovim filetype plugins | no |
 | vim-tmux-navigator | vim-tmux-navigator (Ctrl-hjkl between Neovim windows and tmux panes) | yes |
