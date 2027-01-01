@@ -1,6 +1,11 @@
--- Window animations: animated window opening plus mini.animate for resize/close.
+-- Window behavior: focus sizing for 3+ vertical windows and optional animations.
 local map = vim.keymap.set
 local animate = require("mini.animate")
+
+-- Animations are off by default; <leader>aw turns them on.
+if vim.g.minianimate_disable == nil then
+  vim.g.minianimate_disable = true
+end
 
 animate.setup({
   cursor = { enable = false },
@@ -16,11 +21,11 @@ map("n", "<leader>aw", function()
   vim.notify("Window animations: " .. (vim.g.minianimate_disable and "off" or "on"))
 end, { desc = "Toggle window animations" })
 
--- Neovim resizes splits instantly. For a new split, put its size back to one
--- cell, restore the previous sizes of the other windows, then grow the new
--- window to its final size in steps.
 local cache = {}
 local busy = false
+local focus_busy = false
+local focus_scheduled = false
+local focus_tabs = {}
 
 local function snapshot()
   local res = {}
@@ -49,6 +54,112 @@ local function apply_state(state, orient)
   end
 end
 
+-- Group editor windows into visual columns, left to right. Sidebars and
+-- floating windows (terminal, pickers) are left alone.
+local function editor_columns()
+  local columns = {}
+  local by_col = {}
+  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+    if vim.api.nvim_win_get_config(w).relative == "" then
+      local ft = vim.bo[vim.api.nvim_win_get_buf(w)].filetype
+      if ft ~= "NvimTree" and not vim.wo[w].winfixwidth then
+        local col = vim.api.nvim_win_get_position(w)[2]
+        local width = vim.api.nvim_win_get_width(w)
+        local group = by_col[col]
+        if not group then
+          group = { col = col, width = width, wins = {} }
+          by_col[col] = group
+          columns[#columns + 1] = group
+        elseif group.width ~= width then
+          return nil -- complex mixed layout; do not touch it
+        end
+        group.wins[#group.wins + 1] = w
+      end
+    end
+  end
+  table.sort(columns, function(a, b) return a.col < b.col end)
+  return columns
+end
+
+local function set_column_width(column, width)
+  for _, w in ipairs(column.wins) do
+    if vim.api.nvim_win_is_valid(w) and vim.api.nvim_win_get_width(w) ~= width then
+      pcall(vim.api.nvim_win_set_width, w, width)
+    end
+  end
+end
+
+local function apply_focus()
+  if focus_busy or busy then return end
+  if animate.is_active("resize") or animate.is_active("close") then return end
+
+  local tab = vim.api.nvim_get_current_tabpage()
+  local cols = editor_columns()
+  if not cols then return end
+
+  local active = vim.api.nvim_get_current_win()
+  local active_idx
+  for i, col in ipairs(cols) do
+    for _, w in ipairs(col.wins) do
+      if w == active then active_idx = i end
+    end
+  end
+  if not active_idx then return end
+
+  local count = #cols
+  local sep = count - 1
+  local area = sep
+  for _, col in ipairs(cols) do area = area + col.width end
+
+  if count >= 3 then
+    local min_active = 24
+    local narrow = math.floor((area - sep - min_active) / (count - 1))
+    narrow = math.max(4, math.min(12, narrow))
+    local active_width = area - sep - narrow * (count - 1)
+    if active_width < narrow then return end
+
+    focus_busy = true
+    local resize_was_enabled = animate.config.resize.enable
+    animate.config.resize.enable = false
+    for i, col in ipairs(cols) do
+      if i ~= active_idx then set_column_width(col, narrow) end
+    end
+    set_column_width(cols[active_idx], active_width)
+    animate.config.resize.enable = resize_was_enabled
+    focus_busy = false
+    focus_tabs[tab] = true
+    update_cache()
+  elseif focus_tabs[tab] then
+    -- Leaving a 3+ column layout: restore an even 2-column split.
+    if count == 2 then
+      local base = math.floor((area - sep) / 2)
+      local active_width = area - sep - base
+      focus_busy = true
+      local resize_was_enabled = animate.config.resize.enable
+      animate.config.resize.enable = false
+      local other = active_idx == 1 and 2 or 1
+      set_column_width(cols[other], base)
+      set_column_width(cols[active_idx], active_width)
+      animate.config.resize.enable = resize_was_enabled
+      focus_busy = false
+      update_cache()
+    end
+    focus_tabs[tab] = nil
+  end
+end
+
+local function schedule_focus()
+  if focus_scheduled then return end
+  focus_scheduled = true
+  vim.schedule(function()
+    focus_scheduled = false
+    apply_focus()
+  end)
+end
+
+-- Neovim resizes splits instantly. For a new split, put its size back to one
+-- cell, restore the previous sizes of the other windows, then grow the new
+-- window to its final size in steps.
 local function animate_open(new_win)
   local cur = snapshot()
   local new_ids = {}
@@ -127,6 +238,7 @@ local function animate_open(new_win)
       animate.config.resize.enable = resize_was_enabled
       busy = false
       update_cache()
+      schedule_focus()
     end
 
     animate.animate(function(step)
@@ -150,14 +262,41 @@ local function animate_open(new_win)
 end
 
 update_cache()
+schedule_focus()
 
-local group = vim.api.nvim_create_augroup("WindowAnimation", { clear = true })
+local group = vim.api.nvim_create_augroup("WindowLayout", { clear = true })
+
+local function on_layout_event()
+  if busy then return end
+  if vim.g.minianimate_disable then update_cache() end
+  schedule_focus()
+end
+
+vim.api.nvim_create_autocmd({ "WinEnter", "TabEnter", "VimResized", "WinNew" }, {
+  group = group,
+  callback = on_layout_event,
+})
+
+vim.api.nvim_create_autocmd("WinClosed", {
+  group = group,
+  callback = function()
+    vim.schedule(function()
+      if not busy then
+        if vim.g.minianimate_disable then update_cache() end
+        schedule_focus()
+      end
+    end)
+  end,
+})
 
 vim.api.nvim_create_autocmd("WinNew", {
   group = group,
   callback = function()
     if busy then return end
-    if vim.g.minianimate_disable then update_cache(); return end
+    if vim.g.minianimate_disable then
+      update_cache()
+      return
+    end
     if animate.is_active("resize") or animate.is_active("close") then return end
 
     local cur = snapshot()
@@ -174,7 +313,10 @@ vim.api.nvim_create_autocmd("User", {
   group = group,
   pattern = { "MiniAnimateDoneResize", "MiniAnimateDoneClose" },
   callback = function()
-    if not busy then update_cache() end
+    if not busy then
+      update_cache()
+      schedule_focus()
+    end
   end,
 })
 

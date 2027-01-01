@@ -1,5 +1,5 @@
 -- Neovim: minimal configuration, an analogue of the old ~/.vimrc.
--- Same order as old: general -> plugins -> visual -> utils -> navigation -> ide.
+-- Same order as old: general -> plugins -> visual -> utils -> navigation -> ide -> windows.
 
 require("config.0_general")
 
@@ -19,4 +19,4 @@ require("config.1_visual")
 require("config.2_base_utils")
 require("config.3_navigation")
 require("config.4_ide")
-require("config.5_animation")
+require("config.5_windows")
