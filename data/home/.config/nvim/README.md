@@ -92,7 +92,7 @@ directory, `a` adds, `d` deletes, `r` renames, `?` shows help.
 | vim-surround | nvim-surround | yes |
 | fzf + fzf.vim | fzf-lua | yes |
 | vim-commentary | built-in `gc` / `gcc` | no |
-| vim-floaterm | vim-floaterm | yes |
+| vim-floaterm | snacks.nvim terminal | yes |
 | nerdtree | nvim-tree.lua | yes |
 | vim-polyglot | built-in Neovim filetype plugins | no |
 | vim-tmux-navigator | vim-tmux-navigator (Ctrl-hjkl between Neovim windows and tmux panes) | yes |
