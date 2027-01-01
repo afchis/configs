@@ -45,6 +45,8 @@ Animations are disabled by default; `<leader>aw` toggles them.
   unreliable on native Windows. Refresh the tree explicitly or on focus.
 - Fuzzy finder keymaps check for `fzf`, `rg` and `git` before running and show
   a warning when a required tool is missing instead of raising an error.
+- Window focus is native: `Ctrl-h/j/k/l` and `Ctrl-arrows` move focus in the
+  matching direction in normal and terminal modes.
 - Base options, keymaps, colorscheme, statusline, window layout behavior and
   floating terminal behavior match the Ubuntu `core-nvim`, `ui` and `search`
   modules. There is no `core-tmux`, `vim-tmux-navigator`, `ide/core` or

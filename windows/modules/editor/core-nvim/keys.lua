@@ -18,6 +18,24 @@ map("n", "<leader>nq", "<Cmd>set nonu nornu<CR>")
 map("n", "<leader>cl", "<Cmd>set cursorline!<CR>")
 map("n", "<leader>cc", "<Cmd>set cursorcolumn!<CR>")
 
+-- Focus windows with Ctrl-h/j/k/l or Ctrl-arrows.
+local window_directions = {
+  ["<C-h>"] = "h",
+  ["<C-j>"] = "j",
+  ["<C-k>"] = "k",
+  ["<C-l>"] = "l",
+  ["<C-Left>"] = "h",
+  ["<C-Down>"] = "j",
+  ["<C-Up>"] = "k",
+  ["<C-Right>"] = "l",
+}
+
+for lhs, direction in pairs(window_directions) do
+  map({ "n", "t" }, lhs, function()
+    vim.cmd("wincmd " .. direction)
+  end, { silent = true, desc = "Focus window " .. direction })
+end
+
 -- Floating terminal: toggle, new, next, previous.
 map("n", "<leader><space>", [[<Cmd>lua require("modules.core-nvim.terminal").toggle()<CR>]])
 map("t", "<leader><space>", [[<C-\><C-n><Cmd>lua require("modules.core-nvim.terminal").toggle()<CR>]])

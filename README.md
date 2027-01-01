@@ -215,6 +215,7 @@ Base (`core-nvim`):
 - `Space` — toggle fold
 - `\nn`, `\nr`, `\na`, `\nq` — line number modes
 - `\cl`, `\cc` — toggle cursor line/column
+- On Windows only: `Ctrl-h/j/k/l`, `Ctrl-arrows` — focus window left/down/up/right
 - `\Space` — toggle floating terminal
 - In terminal mode: `\c` new, `\j` next, `\k` previous, `Esc` normal mode
 
@@ -258,5 +259,5 @@ Language specifics:
 - Icons in the statusline, file tree and fuzzy finder need a Nerd Font in the
   terminal.
 - tmux navigation uses `Ctrl-h/j/k/l` from `core-tmux`; `vim-tmux-navigator`
-  from Ubuntu `core-nvim` provides the Neovim side. The Windows editor modules
-  have no tmux dependency.
+  from Ubuntu `core-nvim` provides the Neovim side. Windows provides native
+  `Ctrl-h/j/k/l` and `Ctrl-arrow` window focus without tmux.
