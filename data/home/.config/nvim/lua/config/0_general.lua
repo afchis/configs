@@ -8,6 +8,7 @@ opt.number = true
 opt.mouse = "a"
 opt.termguicolors = true
 opt.colorcolumn = "80"
+opt.wrap = false
 opt.backup = false
 opt.writebackup = false
 opt.swapfile = false

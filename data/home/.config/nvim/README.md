@@ -110,7 +110,7 @@ directory, `a` adds, `d` deletes, `r` renames, `?` shows help.
 - With 3 or more vertical editor windows, the active window expands and the
   other columns narrow to 16 cells (less in very small layouts). Going back to
   two columns restores an even split.
-- The active editor window wraps long lines; inactive windows do not wrap,
-  so each source line stays on one screen row and the overflow is hidden.
+- Line wrapping is disabled globally: each source line stays on one screen
+  row, and the overflowing end is hidden.
 - Window animations run inside terminal Neovim (`mini.animate`, in cell steps).
   For pixel-smooth window movement, a GUI such as Neovide is required.

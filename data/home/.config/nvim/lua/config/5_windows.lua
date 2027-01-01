@@ -1,4 +1,4 @@
--- Window behavior: focus sizing, line wrapping and optional animations.
+-- Window behavior: focus sizing for 3+ vertical windows and optional animations.
 local map = vim.keymap.set
 local animate = require("mini.animate")
 
@@ -157,22 +157,6 @@ local function schedule_focus()
   end)
 end
 
--- The active editor window shows full lines (wrapping); inactive windows keep
--- one screen row per source line, truncating the overflowing end.
-local function update_wrap()
-  local active = vim.api.nvim_get_current_win()
-  for _, w in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    if vim.api.nvim_win_get_config(w).relative == "" then
-      local ft = vim.bo[vim.api.nvim_win_get_buf(w)].filetype
-      local editable = ft ~= "NvimTree"
-      local wrap = editable and w == active
-      if vim.wo[w].wrap ~= wrap then
-        pcall(function() vim.wo[w].wrap = wrap end)
-      end
-    end
-  end
-end
-
 -- Neovim resizes splits instantly. For a new split, put its size back to one
 -- cell, restore the previous sizes of the other windows, then grow the new
 -- window to its final size in steps.
@@ -278,18 +262,7 @@ local function animate_open(new_win)
 end
 
 update_cache()
-update_wrap()
 schedule_focus()
-
-local wrap_group = vim.api.nvim_create_augroup("WindowWrap", { clear = true })
-vim.api.nvim_create_autocmd({ "WinEnter", "WinNew", "BufWinEnter", "TabEnter" }, {
-  group = wrap_group,
-  callback = update_wrap,
-})
-vim.api.nvim_create_autocmd("WinClosed", {
-  group = wrap_group,
-  callback = function() vim.schedule(update_wrap) end,
-})
 
 local group = vim.api.nvim_create_augroup("WindowLayout", { clear = true })
 
