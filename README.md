@@ -25,9 +25,11 @@ configs/
 │               ├── python/       # pylsp, ruff, pipx install hook
 │               ├── rust/         # rust-analyzer, clippy, rustfmt, rustup install hook
 │               └── cpp/          # clangd, clang-format, lightweight compiler check
-└── windows/                      # Windows 10/11 platform placeholder
+└── windows/                      # Windows 10/11 platform
     ├── scripts/                  # placeholder for future Windows scripts
-    └── modules/                  # placeholder for future Windows modules
+    └── modules/
+        ├── README.md
+        └── keyboard-manager/     # PowerToys Keyboard Manager profile and settings
 ```
 
 Platform directories sit at the repository root, and each platform has its own
@@ -40,10 +42,12 @@ module ids: the installer finds each `module.yaml` by its `id`, so
 
 `ide/` is a group folder inside `ubuntu/modules/editor/`, not a module itself.
 The shared part is `ubuntu/modules/editor/ide/core`; languages are sibling
-modules under the same group. Windows modules can be added under
-`windows/modules/` later and are not wired into setup yet.
+modules under the same group. Windows modules live under `windows/modules/`;
+`keyboard-manager/` stores the current PowerToys Keyboard Manager profile and
+settings. Windows scripts remain a placeholder and are not wired into setup
+yet.
 
-Each module directory contains its own files:
+Each Ubuntu module directory contains its own files:
 
 - `module.yaml` — manifest: `id`, `requires`, `apt`, `detect_any`, `install`, `verify`.
 - `*.lua` — Neovim plugin specs, settings, LSP config and keys.
