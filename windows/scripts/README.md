@@ -53,3 +53,26 @@ installed by this script.
 Optional parameters `-LocalAppData` and `-AppData` override the standard profile
 paths for testing. `-SkipProcessCheck` skips the PowerToys running check for
 tests.
+
+## Fast Neovim update
+
+After `git pull`, double-click `windows\scripts\update-nvim.cmd`, or from the
+repository root run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\scripts\update-nvim.ps1
+```
+
+This updates only the Windows Neovim/Neovide editor configuration. It copies all
+current `windows/modules/editor` modules (`core-nvim`, `ui`, `search`), replaces
+`lua\modules` and `lua\configs\entry.lua`, updates the managed loader block in
+`init.lua` while preserving code outside it, updates
+`%LOCALAPPDATA%\nvim-data\configs\modules`, and leaves unrelated files in
+`%LOCALAPPDATA%\nvim` in place. The previous configuration and module state are
+copied to `%LOCALAPPDATA%\configs\backups\windows\<timestamp>\` before
+changes. It stops before changing anything if `init.vim` exists or the managed
+markers are malformed.
+
+It does not install packages, sync plugins or change Windows Terminal,
+PowerToys or VS Code settings. Restart Neovim and Neovide after it completes.
+`-LocalAppData` overrides `%LOCALAPPDATA%` for isolated testing.

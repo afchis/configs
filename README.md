@@ -17,6 +17,7 @@ configs/
 │   ├── scripts/
 │   │   ├── lib.sh
 │   │   ├── setup.sh
+│   │   ├── update-nvim.sh
 │   │   └── reset.sh
 │   └── modules/
 │       └── editor/               # editor and terminal stack
@@ -30,7 +31,7 @@ configs/
 │               ├── rust/         # rust-analyzer, clippy, rustfmt, rustup install hook
 │               └── cpp/          # clangd, clang-format, lightweight compiler check
 └── windows/                      # Windows 10/11 platform
-    ├── scripts/                  # user-level Windows configuration installer
+    ├── scripts/                  # user-level Windows configuration installer and fast Neovim update
     └── modules/
         ├── README.md
         ├── editor/               # native Neovim/Neovide modules
@@ -192,6 +193,56 @@ git commits also use `rg` and `git`. Search actions show a warning instead of
 failing when a required tool is missing. Icons need a Nerd Font. The Windows
 editor stack does not use Ubuntu, WSL or tmux and currently has no LSP,
 formatters or DAP.
+
+## Fast Neovim config update
+
+After `git pull`, these scripts replace only the installed Neovim configuration
+from the current repository checkout. They do not run the full setup wizard,
+install apt packages, change tmux, Windows Terminal, PowerToys or VS Code, run
+install hooks or sync plugins.
+
+### Ubuntu
+
+Run from the repository root:
+
+```bash
+./ubuntu/scripts/update-nvim.sh
+```
+
+The script reuses the saved Neovim modules from
+`${XDG_STATE_HOME:-$HOME/.local/state}/configs/modules`, dropping non-Neovim
+modules such as `core-tmux` from the copied files. If no saved Neovim modules
+are found, it installs `core-nvim`, `ui` and `search`. To change the selection
+at the same time:
+
+```bash
+./ubuntu/scripts/update-nvim.sh --modules core-nvim,ui,search,ide/python
+```
+
+Dependencies are added automatically. The previous `~/.config/nvim` is moved to
+`${XDG_STATE_HOME:-$HOME/.local/state}/configs/backups/ubuntu/nvim-<timestamp>/nvim`
+(with the previous module state saved as `modules-state` when it is rewritten)
+before the new configuration is installed. Restart Neovim afterwards; plugins
+keep their existing data and are not synced by this script.
+
+### Windows
+
+Double-click `windows\scripts\update-nvim.cmd`, or from the repository root
+run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\scripts\update-nvim.ps1
+```
+
+The script replaces the editor modules under `%LOCALAPPDATA%\nvim` with all
+current `windows/modules/editor` modules (`core-nvim`, `ui`, `search`), updates
+`lua\configs\entry.lua` and the managed `init.lua` loader block, and updates
+`%LOCALAPPDATA%\nvim-data\configs\modules`. Existing `init.lua` code outside
+the managed block and unrelated files in `%LOCALAPPDATA%\nvim` are preserved.
+It stops without changes if `init.vim` exists or the managed markers are
+malformed. The old configuration and module state are copied to
+`%LOCALAPPDATA%\configs\backups\windows\<timestamp>\` first. Restart Neovim
+and Neovide afterwards; plugins are not synced by this script.
 
 ## Clean reset
 
