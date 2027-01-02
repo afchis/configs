@@ -290,7 +290,10 @@ IDE shared (`ide/core`):
 
 Language specifics:
 
-- Python (`ide/python`): `pylsp` and `ruff` linting on enter/save/insert leave.
+- Python (`ide/python`): `python3`, `python3-venv`, `python3-dev`, `python3-pip`
+  and `python-is-python3`, plus native build helpers (`build-essential`,
+  `pkg-config`, `libffi-dev`, `libssl-dev`) and `pipx` for `pylsp` and `ruff`
+  linting on enter/save/insert leave.
 - Rust (`ide/rust`): `rust-analyzer` with clippy diagnostics, format on save
   through rust-analyzer/rustfmt, 100-column ruler for Rust buffers.
 - C++ (`ide/cpp`): `clangd` with background indexing, `clang-format` available
