@@ -9,6 +9,11 @@ return {
     priority = 1000,
     lazy = false,
     opts = {
+      indent = {
+        enabled = true,
+        indent = { char = "┆" }, -- dashed indent guides
+        scope = { char = "┆" },  -- dashed current scope
+      },
       terminal = {
         win = {
           position = "float",
