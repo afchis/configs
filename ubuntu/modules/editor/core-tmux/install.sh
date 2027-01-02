@@ -21,6 +21,9 @@ fi
 
 echo "==> Installing tmux plugins"
 tmux -L configs-setup kill-server 2>/dev/null || true
-tmux -L configs-setup -f "$HOME/.tmux.conf" new-session -d -s tpm-setup
+# Skip ~/.tmux.conf: it starts TPM in the background, which can outlive this
+# server and keep respawning new ones. TPM reads the plugin list from the file.
+tmux -L configs-setup -f /dev/null new-session -d -s tpm-setup
+tmux -L configs-setup set-environment -g TMUX_PLUGIN_MANAGER_PATH "$HOME/.tmux/plugins/"
 tmux -L configs-setup run-shell "$TPM_DIR/bin/install_plugins"
 tmux -L configs-setup kill-server 2>/dev/null || true
