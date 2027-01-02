@@ -3,4 +3,4 @@ requires: [ide/core]
 apt: [curl, build-essential, pkg-config, libssl-dev]
 detect_any: [cargo, rustup]
 install: install.sh
-verify: [rustc, cargo, rust-analyzer]
+verify: [rustc, cargo, rustup, rust-analyzer, rustfmt, cargo-clippy]

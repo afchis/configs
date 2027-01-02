@@ -2,12 +2,15 @@
 # Install the modular tmux/Neovim configuration.
 #
 #   ./ubuntu/scripts/setup.sh --plan
+#   ./ubuntu/scripts/setup.sh
 #   ./ubuntu/scripts/setup.sh --profile minimal
 #   ./ubuntu/scripts/setup.sh --profile standard
 #   ./ubuntu/scripts/setup.sh --profile standard --auto
 #   ./ubuntu/scripts/setup.sh --modules ui,ide/rust
 #
-# Base modules core-nvim and core-tmux are always included.
+# Base modules core-nvim and core-tmux are always included. The default
+# standard profile also includes Python, Rust and C++ development tools.
+# Rust is installed through rustup by the ide/rust hook, not through apt.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -31,13 +34,16 @@ Options:
 
 Profiles:
   minimal   core-nvim, core-tmux
-  standard  core-nvim, core-tmux, ui, search
-  python    standard + ide/python
-  rust      standard + ide/rust
-  cpp       standard + ide/cpp
+  standard  core-nvim, core-tmux, ui, search, ide/python, ide/rust, ide/cpp
+  python    core-nvim, core-tmux, ui, search, ide/python
+  rust      core-nvim, core-tmux, ui, search, ide/rust
+  cpp       core-nvim, core-tmux, ui, search, ide/cpp
   all       core-nvim, core-tmux, ui, search, ide/python, ide/rust, ide/cpp
 
 The common IDE infrastructure ide/core is added automatically as a dependency.
+Rust (ide/rust) is installed through rustup, not apt; apt provides build
+prerequisites only.
+Individual steps are in ubuntu/scripts/install/ and can be run separately.
 EOF
 }
 
@@ -102,7 +108,7 @@ else
     minimal)
       ;;
     standard)
-      ROOTS+=(ui search)
+      ROOTS+=(ui search ide/python ide/rust ide/cpp)
       ;;
     python)
       ROOTS+=(ui search ide/python)
@@ -155,11 +161,48 @@ if [ "$PLAN" -eq 1 ]; then
 fi
 
 echo "==> Selected modules: ${ORDERED_MODULES[*]}"
-install_apt_packages
-install_module_files
+INSTALL_DIR="$SCRIPT_DIR/install"
+MODULES_CSV="$(IFS=,; printf '%s' "${ORDERED_MODULES[*]}")"
+
+NEOVIM_ROOTS=()
+HAS_TMUX=0
+HAS_CPP=0
+HAS_RUST=0
+HAS_PYTHON=0
+for id in "${ORDERED_MODULES[@]}"; do
+  if ! find_module_manifest "$id"; then
+    echo "Error: unknown module '$id'" >&2
+    exit 1
+  fi
+  case "$id" in
+    core-tmux) HAS_TMUX=1 ;;
+    ide/cpp) HAS_CPP=1 ;;
+    ide/rust) HAS_RUST=1 ;;
+    ide/python) HAS_PYTHON=1 ;;
+  esac
+  if module_has_lua "$(dirname "$MANIFEST_PATH")"; then
+    NEOVIM_ROOTS+=("$id")
+  fi
+done
+
+"$INSTALL_DIR/apt-base.sh" --modules "$MODULES_CSV"
+if [ "$HAS_TMUX" -eq 1 ]; then
+  "$INSTALL_DIR/tmux.sh"
+fi
+if [ "$HAS_CPP" -eq 1 ]; then
+  "$INSTALL_DIR/cpp.sh"
+fi
+if [ "$HAS_RUST" -eq 1 ]; then
+  "$INSTALL_DIR/rust.sh"
+fi
+if [ "$HAS_PYTHON" -eq 1 ]; then
+  "$INSTALL_DIR/python.sh"
+fi
+if [ "${#NEOVIM_ROOTS[@]}" -gt 0 ]; then
+  NEOVIM_CSV="$(IFS=,; printf '%s' "${NEOVIM_ROOTS[*]}")"
+  "$INSTALL_DIR/neovim.sh" --modules "$NEOVIM_CSV"
+fi
 write_module_state
-run_install_hooks
 verify_modules
-sync_neovim_plugins
 
 echo "Done. Restart tmux and Neovim to load the new configuration."

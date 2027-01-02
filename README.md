@@ -15,6 +15,7 @@ configs/
 ├── README.md
 ├── ubuntu/                       # Ubuntu / WSL platform
 │   ├── scripts/
+│   │   ├── install/              # individual setup steps called by setup.sh
 │   │   ├── lib.sh
 │   │   ├── setup.sh
 │   │   ├── update-nvim.sh
@@ -29,7 +30,7 @@ configs/
 │               ├── core/         # shared completion, linting, diagnostics, LSP keys
 │               ├── python/       # pylsp, ruff, pipx install hook
 │               ├── rust/         # rust-analyzer, clippy, rustfmt, rustup install hook
-│               └── cpp/          # clangd, clang-format, lightweight compiler check
+│               └── cpp/          # C++ compiler, clangd, clang-format, cmake, gdb
 └── windows/                      # Windows 10/11 platform
     ├── scripts/                  # user-level Windows configuration installer and fast Neovim update
     └── modules/
@@ -106,7 +107,8 @@ and saves their order to `%LOCALAPPDATA%\nvim-data\configs\modules`.
 
 ## Ubuntu setup
 
-Run from the repository root. The default profile is `standard`.
+Run from the repository root. The default profile is `standard`, which includes
+Python, Rust and C++ development tools.
 
 ```bash
 ./ubuntu/scripts/setup.sh --plan
@@ -123,10 +125,10 @@ Profiles:
 | Profile | Modules |
 | --- | --- |
 | `minimal` | `core-nvim`, `core-tmux` |
-| `standard` | `core-nvim`, `core-tmux`, `ui`, `search` |
-| `python` | `standard` + `ide/python` (and `ide/core`) |
-| `rust` | `standard` + `ide/rust` (and `ide/core`) |
-| `cpp` | `standard` + `ide/cpp` (and `ide/core`) |
+| `standard` | `core-nvim`, `core-tmux`, `ui`, `search`, `ide/python`, `ide/rust`, `ide/cpp` |
+| `python` | `core-nvim`, `core-tmux`, `ui`, `search`, `ide/python` |
+| `rust` | `core-nvim`, `core-tmux`, `ui`, `search`, `ide/rust` |
+| `cpp` | `core-nvim`, `core-tmux`, `ui`, `search`, `ide/cpp` |
 | `all` | `core-nvim`, `core-tmux`, `ui`, `search`, all three languages |
 
 Explicit module roots can be passed instead of a profile:
@@ -141,8 +143,9 @@ Explicit module roots can be passed instead of a profile:
 `--plan` prints the resolved load order, apt packages, install hooks and state
 path without changing anything.
 
-`setup.sh` uses `apt update` and `apt install -y` for missing packages. It then
-copies the selected modules to:
+`setup.sh` calls the individual setup scripts below; apt installation uses
+`apt update` and `apt install -y` for missing packages. It copies the selected
+modules to:
 
 - `~/.config/nvim/` (`init.lua` and `lua/modules/<module>/`)
 - `~/.tmux.conf`
@@ -150,13 +153,33 @@ copies the selected modules to:
 - `~/.tmux/plugins.conf`
 
 Install hooks run for modules that declare one: TPM and tmux plugins, `pipx`
-tools for Python, `rustup` for Rust, and a lightweight tool check for C++.
+tools for Python, `rustup` for Rust, and a toolchain check for C++.
 Finally `setup.sh` runs `nvim --headless "+Lazy! sync" +qa` to install plugins
 with lazy.nvim.
 
 `core-tmux` installs TPM into `~/.tmux/plugins/tpm` if it is missing and runs
 plugin installation in an isolated tmux server so an existing session is not
 interrupted.
+
+### Individual setup scripts
+
+`setup.sh` calls these scripts under `ubuntu/scripts/install/`; each can also be
+run separately from the repository root. They accept `--plan` and `--help`.
+
+```bash
+./ubuntu/scripts/install/apt-base.sh --plan
+./ubuntu/scripts/install/apt-base.sh
+./ubuntu/scripts/install/neovim.sh
+./ubuntu/scripts/install/tmux.sh
+./ubuntu/scripts/install/cpp.sh
+./ubuntu/scripts/install/rust.sh
+./ubuntu/scripts/install/python.sh
+```
+
+- `apt-base.sh` installs apt packages for `core-nvim`, `core-tmux`, `ui` and `search`; `--modules` selects other module roots.
+- `neovim.sh` installs Neovim packages, replaces `~/.config/nvim` with a backup, updates module state and syncs plugins. Without `--modules` it reuses saved Neovim modules. Use `--modules core-nvim,ui,search,ide/rust` (or another language module) to include its Neovim LSP configuration.
+- `tmux.sh` installs tmux and copies its configuration without touching Neovim files.
+- `cpp.sh`, `rust.sh` and `python.sh` install and verify their toolchains only; run `neovim.sh` with the matching module for Neovim LSP configuration.
 
 ## Windows setup
 
@@ -294,11 +317,14 @@ Language specifics:
   and `python-is-python3`, plus native build helpers (`build-essential`,
   `pkg-config`, `libffi-dev`, `libssl-dev`) and `pipx` for `pylsp` and `ruff`
   linting on enter/save/insert leave.
-- Rust (`ide/rust`): `rust-analyzer` with clippy diagnostics, format on save
-  through rust-analyzer/rustfmt, 100-column ruler for Rust buffers.
+- Rust (`ide/rust`): installed through `rustup` (not `apt`) with
+  `rust-analyzer`, clippy, rustfmt and rust-src. `rust-analyzer` provides
+  clippy diagnostics, format on save through rust-analyzer/rustfmt, and a
+  100-column ruler for Rust buffers.
 - C++ (`ide/cpp`): `clangd` with background indexing, `clang-format` available
-  through the shared LSP format key. A compiler (`clang++` or `g++`) is assumed
-  to be present; no build runner or extra plugin is added.
+  through the shared LSP format key. The module installs a C++ compiler and
+  build tools (`build-essential`, `cmake`, `gdb`, `pkg-config`) along with
+  `clangd` and `clang-format`; no Neovim build runner or extra plugin is added.
 
 ## Notes
 

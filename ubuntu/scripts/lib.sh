@@ -26,6 +26,11 @@ manifest_list() {
   done
 }
 
+module_has_lua() {
+  local dir="$1"
+  compgen -G "$dir/*.lua" >/dev/null
+}
+
 MANIFEST_PATH=""
 
 # Find a module by logical id anywhere under modules/ (directories may be grouped).
@@ -159,10 +164,7 @@ install_module_files() {
     fi
     src="$(dirname "$MANIFEST_PATH")"
     if [ "$id" = "core-tmux" ]; then
-      mkdir -p "$HOME/.tmux"
-      [ -f "$src/tmux.conf" ] && cp -f "$src/tmux.conf" "$HOME/.tmux.conf"
-      [ -f "$src/keys.conf" ] && cp -f "$src/keys.conf" "$HOME/.tmux/keys.conf"
-      [ -f "$src/plugins.conf" ] && cp -f "$src/plugins.conf" "$HOME/.tmux/plugins.conf"
+      install_tmux_files
     fi
     dest="$HOME/.config/nvim/lua/modules/$id"
     mkdir -p "$dest"
@@ -177,6 +179,19 @@ install_module_files() {
   done
 }
 
+install_tmux_files() {
+  local src
+  if ! find_module_manifest "core-tmux"; then
+    echo "Error: unknown module 'core-tmux'" >&2
+    return 1
+  fi
+  src="$(dirname "$MANIFEST_PATH")"
+  mkdir -p "$HOME/.tmux"
+  [ -f "$src/tmux.conf" ] && cp -f "$src/tmux.conf" "$HOME/.tmux.conf"
+  [ -f "$src/keys.conf" ] && cp -f "$src/keys.conf" "$HOME/.tmux/keys.conf"
+  [ -f "$src/plugins.conf" ] && cp -f "$src/plugins.conf" "$HOME/.tmux/plugins.conf"
+}
+
 write_module_state() {
   local state_dir
   state_dir="${XDG_STATE_HOME:-$HOME/.local/state}/configs"
@@ -184,9 +199,9 @@ write_module_state() {
   printf '%s\n' "${ORDERED_MODULES[@]}" > "$state_dir/modules"
 }
 
-run_install_hooks() {
+run_install_hooks_for() {
   local id manifest dir install script
-  for id in "${ORDERED_MODULES[@]}"; do
+  for id in "$@"; do
     if ! find_module_manifest "$id"; then
       echo "Error: unknown module '$id'" >&2
       exit 1
@@ -209,13 +224,17 @@ run_install_hooks() {
   done
 }
 
-verify_modules() {
+run_install_hooks() {
+  run_install_hooks_for "${ORDERED_MODULES[@]}"
+}
+
+verify_modules_for() {
   local id manifest cmd failures=0
   if [ "${CONFIGS_SKIP_TOOLS:-0}" = "1" ]; then
     echo "==> Skipping tool verification (CONFIGS_SKIP_TOOLS=1)"
     return 0
   fi
-  for id in "${ORDERED_MODULES[@]}"; do
+  for id in "$@"; do
     if ! find_module_manifest "$id"; then
       echo "Error: unknown module '$id'" >&2
       exit 1
@@ -233,6 +252,10 @@ verify_modules() {
     return 1
   fi
   echo "==> All selected module tools are available"
+}
+
+verify_modules() {
+  verify_modules_for "${ORDERED_MODULES[@]}"
 }
 
 sync_neovim_plugins() {

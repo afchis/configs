@@ -1,6 +1,6 @@
 id: ide/cpp
 requires: [ide/core]
-apt: [clangd, clang-format]
+apt: [build-essential, clangd, clang-format, cmake, gdb, pkg-config]
 detect_any: [clang++, g++]
 install: install.sh
-verify: [clangd, clang-format]
+verify: [g++, make, clangd, clang-format, cmake, gdb, pkg-config]

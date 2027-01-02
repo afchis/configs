@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify the lightweight C/C++ tooling: a compiler plus clangd and clang-format.
+# Verify the C/C++ development tools installed by the module.
 set -euo pipefail
 
 if ! command -v clang++ >/dev/null 2>&1 && ! command -v g++ >/dev/null 2>&1; then
@@ -7,12 +7,9 @@ if ! command -v clang++ >/dev/null 2>&1 && ! command -v g++ >/dev/null 2>&1; the
   exit 1
 fi
 
-if ! command -v clangd >/dev/null 2>&1; then
-  echo "Error: clangd is not installed" >&2
-  exit 1
-fi
-
-if ! command -v clang-format >/dev/null 2>&1; then
-  echo "Error: clang-format is not installed" >&2
-  exit 1
-fi
+for cmd in clangd clang-format cmake gdb make pkg-config; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "Error: required C/C++ tool is not installed: $cmd" >&2
+    exit 1
+  fi
+done
